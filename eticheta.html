@@ -384,7 +384,29 @@ $('yes').onclick = () => { try { sessionStorage.setItem('scintti-18', '1') } cat
 ok ? afterGate() : show('gate')
 
 /* ---------- Mod fără cameră ---------- */
-$('preview').onclick = () => { unlockSpeech(); startStory() }
+$('preview').onclick = async () => {
+  unlockSpeech()
+  const btn = $('preview'); btn.disabled = true; btn.textContent = 'Se încarcă eticheta…'
+  try {
+    const THREE = await import('three')
+    const { buildLabel } = await import('./label-anim.js')
+    const label = await buildLabel(THREE)
+    const host = $('ar'), W = innerWidth, H = innerHeight
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H); host.appendChild(renderer.domElement)
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, W / H, .01, 10)
+    const tn = 2 * Math.tan((35 * Math.PI / 180) / 2), fit = Math.max(1.35 / tn, 1.05 / (tn * (W / H)))
+    cam.position.set(0, 0, fit); scene.add(label.group)
+    document.querySelectorAll('.screen').forEach((el) => el.classList.add('hidden'))
+    const t0 = performance.now()
+    renderer.setAnimationLoop(() => {
+      const t = (performance.now() - t0) / 1000
+      label.group.rotation.y = Math.sin(t * .6) * .22; label.group.rotation.x = Math.sin(t * .45) * .06
+      label.update(t); renderer.render(scene, cam)
+      if (t > label.duration) { renderer.setAnimationLoop(null); renderer.domElement.style.transition = 'opacity .8s'; renderer.domElement.style.opacity = .25; startStory() }
+    })
+  } catch (e) { startStory() }
+}
 function unlockSpeech() { narr.play().catch(() => {}); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u) } catch {} }
 
 /* ---------- WebAR: recunoașterea etichetei (MindAR) ---------- */
@@ -399,40 +421,21 @@ $('scan').onclick = async () => {
   try {
     const THREE = await import('three')
     const { MindARThree } = await import('mindar-image-three')
+    const { buildLabel } = await import('./label-anim.js')
     const mind = new MindARThree({ container: $('ar'), imageTargetSrc: 'targets.mind', uiScanning: 'no', uiLoading: 'no', filterMinCF: 0.0001, filterBeta: 0.001 })
     const { renderer, scene, camera } = mind
     const anchor = mind.addAnchor(0)
-    // „Eticheta prinde viață”: un inel auriu în jurul ovalului + scântei care urcă din etichetă
-    const gold = 0xF3DC94
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.47, 0.5, 96), new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0, side: THREE.DoubleSide }))
-    ring.scale.set(0.7, 0.9, 1); ring.position.set(0, 0.11, 0.01)
-    anchor.group.add(ring)
-    const N = 140, pos = new Float32Array(N * 3), seed = []
-    for (let i = 0; i < N; i++) { seed.push({ x: (Math.random() - .5) * .7, y: (Math.random() - .5) * .9, v: .15 + Math.random() * .45, d: Math.random() * 3 }) }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ color: gold, size: 0.025, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
-    anchor.group.add(sparks)
+    const label = await buildLabel(THREE)
+    anchor.group.add(label.group)
     let t0 = null, storyTimer = null
     anchor.onTargetFound = () => {
       $('scanning').classList.add('hidden')
       if (t0 === null) { t0 = performance.now(); if (idx < 0) XP.track('scan') }
-      if (idx < 0 && !storyTimer) storyTimer = setTimeout(() => startStory(), 2600)
+      if (idx < 0 && !storyTimer) storyTimer = setTimeout(() => startStory(), label.duration * 1000)
     }
     await mind.start()
     renderer.setAnimationLoop(() => {
-      if (t0 !== null) {
-        const t = (performance.now() - t0) / 1000
-        ring.material.opacity = Math.min(1, t * 1.5) * (.75 + .25 * Math.sin(t * 4))
-        const k = 1 + Math.min(.06, t * .03); ring.scale.set(.7 * k, .9 * k, 1)
-        sparks.material.opacity = Math.min(.95, t)
-        for (let i = 0; i < N; i++) {
-          const sd = seed[i], life = ((t * sd.v + sd.d) % 1.6)
-          pos[i * 3] = sd.x + Math.sin(life * 4 + i) * .02
-          pos[i * 3 + 1] = sd.y + .1 + life * .9
-          pos[i * 3 + 2] = .02 + life * .35
-        }
-        geo.attributes.position.needsUpdate = true
-      }
+      if (t0 !== null) label.update((performance.now() - t0) / 1000)
       renderer.render(scene, camera)
     })
     show('scanning')
