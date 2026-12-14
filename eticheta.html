@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scintti — Scânteia din Blaj</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+} }
+</script>
+<style>
+/* VOICE: o legendă spusă la lumina lumânării, elegantă, fără grabă
+   IDEA: bulele spumantului devin o gravură aurie care se desenează singură
+   PICTURE: scene line-art în aur pe negru, desenate în timp ce povestea e spusă
+   COLOUR and TYPE: negru #0B0B0C, aur #D9B45A, fildeș #EFE6D2 · Cormorant + Inter
+   LAYOUT: un singur ecran vertical; scena sus, subtitrarea dedesubt, controalele jos */
+:root{--bg:#0B0B0C;--gold:#D9B45A;--gold2:#F3DC94;--ivory:#EFE6D2;--mute:rgba(239,230,210,.55)}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ivory);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#ar{position:fixed;inset:0;z-index:0}
+#ar video{object-fit:cover}
+#fx{position:fixed;inset:0;z-index:1;pointer-events:none}
+.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(28px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));text-align:center;transition:opacity .8s}
+.hidden{opacity:0;pointer-events:none}
+.brand{font-size:13px;letter-spacing:.2em;color:var(--mute)}
+.mark{font-size:clamp(44px,13vw,72px);letter-spacing:.18em;line-height:1;background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#8c6b25);-webkit-background-clip:text;background-clip:text;color:transparent;padding-left:.18em}
+.sub{font-size:20px;font-style:italic;color:var(--ivory);margin-top:10px}
+.rule{width:120px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:22px auto}
+.cta{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;background:var(--gold);color:#140f05;font-weight:500;letter-spacing:.02em;transition:transform .15s,filter .2s}
+.cta:active{transform:scale(.97)}.cta:hover{filter:brightness(1.08)}
+.ghost{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(217,180,90,.45);color:var(--ivory)}
+.note{font-size:13px;color:var(--mute);max-width:320px;margin:14px auto 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+</style>
+
+<div id="ar"></div>
+<canvas id="fx"></canvas>
+
+<!-- 1. Age gate -->
+<section class="screen" id="gate">
+  <div class="brand">JIDVEI · TÂRNAVE</div>
+  <div class="mark serif" style="margin-top:14px">SCINTTI</div>
+  <div class="sub serif">Scânteia din Blaj</div>
+  <div class="rule"></div>
+  <p style="max-width:300px">Conținut pentru persoane cu vârsta de peste 18 ani. Ai împlinit 18 ani?</p>
+  <div class="row">
+    <button class="cta" id="yes">Da, am peste 18 ani</button>
+    <a class="ghost" href="https://www.google.com">Nu</a>
+  </div>
+</section>
+
+<!-- 1b. Cadou corporate -->
+<section class="screen hidden" id="giftIntro">
+  <div class="brand">UN DAR DIN PARTEA</div>
+  <div class="serif" id="gCo" style="font-size:clamp(30px,9vw,44px);color:var(--gold);margin-top:8px;line-height:1.1"></div>
+  <p id="gTo" style="margin-top:18px"></p>
+  <p class="serif" id="gMsg" style="font-size:22px;font-style:italic;max-width:340px;margin-top:8px;line-height:1.3"></p>
+  <div class="rule"></div>
+  <button class="cta" id="gGo">Ascultă povestea sticlei</button>
+</section>
+
+<!-- 2. Start / scan -->
+<section class="screen hidden" id="start">
+  <div class="brand">EXPERIENȚĂ CU SUNET · 45 SECUNDE</div>
+  <div class="sub serif" style="font-size:28px;margin-top:14px;max-width:340px;line-height:1.2">Fiecare bulă din paharul tău ascunde o scânteie dintr-o poveste veche.</div>
+  <div class="rule"></div>
+  <div class="row" style="flex-direction:column;align-items:center">
+    <button class="cta" id="scan">Scanează eticheta</button>
+    <button class="ghost" id="preview">Ascultă povestea fără cameră</button>
+  </div>
+  <p class="note" id="scanNote">Îndreaptă camera spre eticheta din față a sticlei Scintti Brut.</p>
+</section>
+
+<!-- 3. Scanning hint -->
+<section class="screen hidden" id="scanning" style="justify-content:flex-end;pointer-events:none">
+  <div style="position:absolute;inset:18% 14% 30%;border:1px solid rgba(217,180,90,.7);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)"></div>
+  <p class="serif" style="font-size:20px;font-style:italic;margin-bottom:12vh">Caut eticheta…</p>
+</section>
+
+<style>
+#story{justify-content:flex-start;padding-top:max(18px,env(safe-area-inset-top));background:radial-gradient(90% 60% at 50% 35%,rgba(11,11,12,.55),rgba(11,11,12,.92))}
+#stage{width:min(92vw,420px);aspect-ratio:4/5;margin-top:3vh;flex:none}
+#stage svg{width:100%;height:100%;overflow:visible}
+.ln{fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.ln.thin{stroke-width:1;opacity:.7}
+.fl{fill:var(--gold);opacity:0;transition:opacity 1.4s 1.2s}
+.scene{opacity:0;transition:opacity .9s}
+.scene.on{opacity:1}
+.scene.on .ln{animation:draw 3.2s cubic-bezier(.45,.1,.2,1) forwards}
+.scene.on .ln.d2{animation-delay:.8s}.scene.on .ln.d3{animation-delay:1.6s}.scene.on .ln.d4{animation-delay:2.3s}
+.scene.on .fl{opacity:.9}
+@keyframes draw{to{stroke-dashoffset:0}}
+.glow{filter:drop-shadow(0 0 6px rgba(243,220,148,.8))}
+.pulse{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.18);opacity:.75}}
+#caption{min-height:110px;max-width:360px;margin-top:2vh;font-size:clamp(19px,5.2vw,23px);line-height:1.35;font-style:italic;transition:opacity .5s}
+#who{font-size:12px;letter-spacing:.18em;color:var(--gold);margin-top:auto}
+#dots{display:flex;gap:8px;margin:12px 0 6px}
+#dots i{width:22px;height:2px;border-radius:2px;background:rgba(239,230,210,.2);overflow:hidden;position:relative}
+#dots i b{position:absolute;inset:0;background:var(--gold);transform:scaleX(0);transform-origin:left}
+#ctrl{display:flex;gap:10px}
+#ctrl button{min-width:44px;min-height:44px;border-radius:999px;border:1px solid rgba(239,230,210,.18);font-size:13px;padding:0 14px}
+</style>
+
+<!-- 4. Story -->
+<section class="screen hidden" id="story">
+  <div id="stage">
+    <svg viewBox="0 0 400 500" aria-hidden="true">
+      <defs>
+        <radialGradient id="berry" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FFF1BF"/><stop offset=".5" stop-color="#D9B45A"/><stop offset="1" stop-color="#6E5317"/></radialGradient>
+      </defs>
+
+      <!-- S0: titlul din bule -->
+      <g class="scene" data-s="0">
+        <path class="ln" pathLength="1" d="M110 250 H290"/>
+        <circle class="ln d2" pathLength="1" cx="200" cy="170" r="46"/>
+        <circle class="ln thin d3" pathLength="1" cx="200" cy="170" r="60"/>
+        <circle class="fl glow pulse" cx="200" cy="170" r="10" fill="url(#berry)"/>
+        <text x="200" y="300" text-anchor="middle" class="serif" fill="#EFE6D2" font-size="34" letter-spacing="8" opacity=".95">SCINTTI</text>
+        <text x="200" y="330" text-anchor="middle" class="serif" fill="#D9B45A" font-size="17" font-style="italic">Brut · Fetească Regală</text>
+      </g>
+
+      <!-- S1: fata din piața Blajului -->
+      <g class="scene" data-s="1">
+        <path class="ln thin" pathLength="1" d="M60 440 V190 Q60 70 200 70 Q340 70 340 190 V440"/>
+        <path class="ln thin d2" pathLength="1" d="M40 440 H360"/>
+        <!-- cap și basma -->
+        <circle class="ln" pathLength="1" cx="200" cy="165" r="24"/>
+        <path class="ln" pathLength="1" d="M170 160 Q200 118 230 160 L246 200 Q200 186 154 200 Z"/>
+        <!-- corp și fustă -->
+        <path class="ln d2" pathLength="1" d="M178 192 Q200 205 222 192 L236 290 Q270 380 262 430 H138 Q130 380 164 290 Z"/>
+        <path class="ln thin d3" pathLength="1" d="M160 330 Q200 345 240 330 M150 380 Q200 397 250 380"/>
+        <!-- brațul și coșul -->
+        <path class="ln d3" pathLength="1" d="M226 222 Q262 250 268 286"/>
+        <path class="ln d3" pathLength="1" d="M236 286 H310 L298 336 H248 Z"/>
+        <path class="ln thin d4" pathLength="1" d="M244 300 H304 M246 314 H302 M248 326 H300"/>
+        <path class="ln thin d4" pathLength="1" d="M240 288 Q273 248 306 288"/>
+        <g class="fl">
+          <circle cx="258" cy="280" r="7" fill="url(#berry)"/><circle cx="271" cy="276" r="7" fill="url(#berry)"/><circle cx="284" cy="279" r="7" fill="url(#berry)"/>
+          <circle cx="264" cy="269" r="6.5" fill="url(#berry)"/><circle cx="278" cy="267" r="6.5" fill="url(#berry)"/><circle cx="295" cy="281" r="6" fill="url(#berry)"/>
+        </g>
+      </g>
+
+      <!-- S2: boaba gustată -->
+      <g class="scene" data-s="2">
+        <path class="ln thin" pathLength="1" d="M200 60 Q214 92 200 112"/>
+        <path class="ln thin d2" pathLength="1" d="M214 80 Q250 60 268 86 Q236 104 214 80 Z"/>
+        <g class="fl">
+          <circle cx="178" cy="132" r="16" fill="url(#berry)"/><circle cx="212" cy="130" r="16" fill="url(#berry)"/>
+          <circle cx="160" cy="164" r="16" fill="url(#berry)"/><circle cx="194" cy="164" r="16" fill="url(#berry)"/><circle cx="228" cy="162" r="16" fill="url(#berry)"/>
+          <circle cx="176" cy="196" r="16" fill="url(#berry)"/><circle cx="210" cy="196" r="16" fill="url(#berry)"/>
+          <circle cx="193" cy="228" r="15" fill="url(#berry)"/>
+        </g>
+        <circle class="fl glow pulse" cx="270" cy="300" r="26" fill="url(#berry)"/>
+        <path class="ln thin d3" pathLength="1" d="M226 214 Q256 250 262 276" stroke-dasharray="1"/>
+        <circle class="ln thin d4" pathLength="1" cx="270" cy="300" r="44"/>
+        <text x="200" y="400" text-anchor="middle" class="serif" fill="#D9B45A" font-size="18" font-style="italic" opacity=".9">„O singură boabă…”</text>
+      </g>
+
+      <!-- S3: dealurile Târnavelor -->
+      <g class="scene" data-s="3">
+        <circle class="ln thin" pathLength="1" cx="300" cy="120" r="34"/>
+        <path class="ln" pathLength="1" d="M0 300 Q110 220 220 270 T400 250"/>
+        <path class="ln d2" pathLength="1" d="M0 360 Q130 290 250 340 T400 320"/>
+        <path class="ln d3" pathLength="1" d="M0 430 Q150 370 280 410 T400 400"/>
+        <path class="ln thin d3" pathLength="1" d="M40 285 v14 M70 270 v14 M100 260 v14 M130 256 v14 M160 258 v14 M190 264 v14 M250 274 v14 M280 268 v14 M310 260 v14 M340 254 v14"/>
+        <path class="ln thin d4" pathLength="1" d="M30 352 v16 M64 338 v16 M98 326 v16 M132 318 v16 M166 318 v16 M200 324 v16 M234 334 v16 M290 342 v16 M324 334 v16 M358 326 v16"/>
+        <text x="200" y="478" text-anchor="middle" class="serif" fill="#EFE6D2" font-size="15" letter-spacing="5" opacity=".8">TÂRNAVE</text>
+      </g>
+
+      <!-- S4: paharul -->
+      <g class="scene" data-s="4">
+        <path class="ln" pathLength="1" d="M176 70 Q170 210 194 300 Q199 318 200 330 V430"/>
+        <path class="ln" pathLength="1" d="M224 70 Q230 210 206 300 Q201 318 200 330"/>
+        <path class="ln d2" pathLength="1" d="M160 440 Q200 425 240 440"/>
+        <path class="ln thin d2" pathLength="1" d="M179 120 H221"/>
+        <g class="fl">
+          <circle class="pulse" cx="196" cy="280" r="2.6" fill="#F3DC94"/><circle class="pulse" cx="203" cy="240" r="2.2" fill="#F3DC94"/>
+          <circle class="pulse" cx="194" cy="200" r="2" fill="#F3DC94"/><circle class="pulse" cx="206" cy="166" r="2.4" fill="#F3DC94"/>
+          <circle class="pulse" cx="198" cy="136" r="1.8" fill="#F3DC94"/>
+        </g>
+        <text x="200" y="478" text-anchor="middle" class="serif" fill="#D9B45A" font-size="18" font-style="italic">Povestea continuă în paharul tău.</text>
+      </g>
+    </svg>
+  </div>
+  <p id="caption" class="serif"></p>
+  <div id="who">FATA DIN PIAȚA BLAJULUI</div>
+  <div id="dots"></div>
+  <div id="ctrl">
+    <button id="pause" aria-label="Pauză">❚❚</button>
+    <button id="mute" aria-label="Sunet">Sunet: pornit</button>
+    <button id="skip">Sari ›</button>
+  </div>
+</section>
+
+<style>
+#end{gap:0;background:radial-gradient(90% 60% at 50% 30%,rgba(11,11,12,.6),rgba(11,11,12,.95))}
+.card{width:min(92vw,380px);border:1px solid rgba(217,180,90,.35);border-radius:22px;padding:24px 22px;text-align:left;background:rgba(255,255,255,.03)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin-top:14px}
+.kv dt{color:var(--mute)}.kv dd{color:var(--ivory)}
+.legal{font-size:12px;color:rgba(239,230,210,.4);max-width:340px;margin-top:18px}
+</style>
+
+<!-- 5. End card -->
+<section class="screen hidden" id="end">
+  <div class="mark serif" style="font-size:44px">SCINTTI</div>
+  <div class="sub serif" style="margin-top:4px">Brut · Fetească Regală</div>
+  <div class="rule" style="margin:16px auto"></div>
+  <div class="card">
+    <div class="serif" style="font-size:20px;font-style:italic">Soiul născut pe Târnave, în bule.</div>
+    <dl class="kv">
+      <dt>Soi</dt><dd>Fetească Regală</dd>
+      <dt>Metodă</dt><dd>Charmat, a doua fermentare în rezervor</dd>
+      <dt>Gust</dt><dd>Brut</dd>
+      <dt>Alături de</dt><dd>tempura, creveți în crustă panko, paella, risotto primavera</dd>
+    </dl>
+  </div>
+  <div class="row" style="flex-direction:column;align-items:center">
+    <a class="cta" id="shop" target="_blank" rel="noopener">Comandă cu codul <span id="promo" style="margin-left:6px;letter-spacing:.12em"></span></a>
+    <div class="row" style="margin-top:0">
+      <button class="ghost" id="share">Trimite povestea</button>
+      <button class="ghost" id="again">Reia</button>
+    </div>
+  </div>
+  <p class="legal">Povestea urmează legenda populară despre originea Feteascăi Regale. Prototip neoficial, realizat pentru prezentare. Consumă alcool cu moderație.</p>
+</section>
+
+<script type="module">
+{
+const $ = (id) => document.getElementById(id)
+const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== id) }
+
+/* ---------- Text narat (o singură sursă pentru voce + subtitrare) ---------- */
+const LINES = [
+  'Șșș… ascultă bulele. Fiecare poartă o scânteie dintr-o poveste veche de pe Târnave.',
+  'Eu sunt fata din piața Blajului. Aveam doar un coș cu struguri și habar n-aveam că aduc în oraș un soi nou.',
+  'Un viticultor german, Ambrozie, a luat o singură boabă. A gustat-o, a tăcut… apoi mi-a cerut corzi din via mea.',
+  'Le-a altoit pe dealurile Târnavelor și le-a dat un nume pe măsură: Fetească Regală.',
+  'Azi, strugurii aceia sunt scânteia din Scintti. Ridică paharul. Povestea mea continuă în al tău.',
+]
+// Opțional: fișiere audio cu voce de actor (audio/1.mp3 … audio/5.mp3). Dacă lipsesc, se folosește vocea telefonului.
+const AUDIO = LINES.map((_, i) => `audio/${i + 1}.mp3`)
+
+/* ---------- Bule aurii (canvas) ---------- */
+const fx = $('fx'), ctx = fx.getContext('2d')
+let W = 0, H = 0, bubbles = [], burst = 0
+function size() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; fx.width = W * d; fx.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0) }
+size(); addEventListener('resize', size)
+function spawn(n) { for (let i = 0; i < n; i++) bubbles.push({ x: Math.random() * W, y: H + Math.random() * 40, r: .8 + Math.random() * 2.6, v: .35 + Math.random() * 1.1, w: Math.random() * 6.28, a: .25 + Math.random() * .6 }) }
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+function tick() {
+  ctx.clearRect(0, 0, W, H)
+  if (bubbles.length < 70 + burst) spawn(2)
+  burst = Math.max(0, burst - 1)
+  for (const b of bubbles) {
+    b.y -= b.v; b.w += .03; b.x += Math.sin(b.w) * .3
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283)
+    ctx.fillStyle = `rgba(243,220,148,${b.a * Math.min(1, (b.y) / (H * .5))})`; ctx.fill()
+  }
+  bubbles = bubbles.filter((b) => b.y > -10)
+  requestAnimationFrame(tick)
+}
+if (!still) tick()
+
+/* ---------- Narațiune ---------- */
+const narr = new Audio()
+let hasAudio = true
+let voice = null, muted = false, paused = false, idx = -1, timer = null, current = null
+function pickVoice() {
+  const vs = speechSynthesis?.getVoices?.() || []
+  voice = vs.find((v) => /ro(-|_)?RO/i.test(v.lang)) || vs.find((v) => /^ro/i.test(v.lang)) || null
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice }
+
+const dots = $('dots')
+dots.innerHTML = LINES.map(() => '<i><b></b></i>').join('')
+
+function setScene(i) {
+  for (const g of document.querySelectorAll('.scene')) g.classList.toggle('on', +g.dataset.s === i)
+  const cap = $('caption'); cap.style.opacity = 0
+  setTimeout(() => { cap.textContent = LINES[i]; cap.style.opacity = 1 }, 250)
+  ;[...dots.children].forEach((d, k) => { const b = d.firstChild; b.style.transition = 'none'; b.style.transform = `scaleX(${k < i ? 1 : 0})` })
+  burst = 120
+}
+
+function fill(ms) {
+  const b = dots.children[idx]?.firstChild; if (!b) return
+  requestAnimationFrame(() => { b.style.transition = `transform ${ms}ms linear`; b.style.transform = 'scaleX(1)' })
+}
+
+function stopAll() {
+  clearTimeout(timer)
+  if (current) { current.onended = null; current.pause(); current = null }
+  if ('speechSynthesis' in window) speechSynthesis.cancel()
+}
+
+async function play(i) {
+  stopAll()
+  if (i >= LINES.length) return finish()
+  idx = i; setScene(i)
+  const text = LINES[i]
+  const est = Math.max(4200, text.length * 68)
+  const next = () => { timer = setTimeout(() => play(i + 1), 900) }
+  if (muted) { fill(est); timer = setTimeout(() => play(i + 1), est); return }
+  // 1) fișier audio de actor, dacă există
+  const a = narr
+  try {
+    if (!hasAudio) throw 0
+    a.src = AUDIO[i]
+    await a.play(); current = a
+    a.onloadedmetadata = () => fill(a.duration * 1000)
+    if (a.duration) fill(a.duration * 1000)
+    a.onended = next
+    return
+  } catch { hasAudio = false /* fără fișier: trecem la vocea telefonului */ }
+  // 2) vocea sintetică a telefonului
+  if ('speechSynthesis' in window && voice) {
+    const u = new SpeechSynthesisUtterance(text)
+    u.voice = voice; u.lang = voice.lang; u.rate = .92; u.pitch = 1.05
+    u.onend = () => { if (!paused && idx === i) next() }
+    fill(est); speechSynthesis.speak(u)
+    timer = setTimeout(() => { if (!paused && idx === i) play(i + 1) }, est + 4000) // plasă de siguranță
+    return
+  }
+  // 3) doar subtitrare
+  fill(est); timer = setTimeout(() => play(i + 1), est)
+}
+
+function startStory() {
+  if (idx >= 0) return
+  XP.track('story_start')
+  show('story'); paused = false; $('pause').textContent = '❚❚'
+  play(0)
+}
+function finish() { stopAll(); if (idx < LINES.length) XP.track('story_end'); idx = LINES.length; show('end') }
+
+$('pause').onclick = () => {
+  paused = !paused; $('pause').textContent = paused ? '▶' : '❚❚'
+  if (paused) { stopAll(); const b = dots.children[idx]?.firstChild; if (b) b.style.transition = 'none' }
+  else play(idx)
+}
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sunet: oprit' : 'Sunet: pornit'; if (!paused) play(idx) }
+$('skip').onclick = () => { if (!paused) play(idx + 1); else { idx++; idx >= LINES.length ? finish() : setScene(idx) } }
+$('again').onclick = () => { idx = -1; startStory() }
+$('share').onclick = async () => {
+  const url = location.href.split('#')[0]
+  XP.track('share')
+  try { await navigator.clipboard.writeText(url); $('share').textContent = 'Link copiat ✓' } catch { $('share').textContent = url }
+}
+
+/* ---------- Age gate ---------- */
+let ok = false
+try { ok = sessionStorage.getItem('scintti-18') === '1' } catch {}
+const B = window.BRAND
+$('shop').href = B.shopUrl; $('promo').textContent = B.promo
+$('shop').onclick = () => XP.track('shop')
+let gift = null
+try { const g = new URLSearchParams(location.search).get('gift'); if (g) gift = JSON.parse(decodeURIComponent(escape(atob(g.replace(/-/g, '+').replace(/_/g, '/'))))) } catch {}
+if (gift) {
+  $('gCo').textContent = gift.co || ''
+  $('gTo').textContent = gift.to ? `Dragă ${gift.to},` : ''
+  $('gMsg').textContent = gift.msg ? `„${gift.msg}”` : ''
+}
+$('gGo').onclick = () => show('start')
+const afterGate = () => { if (gift) { XP.track('gift_view'); show('giftIntro') } else show('start') }
+$('yes').onclick = () => { try { sessionStorage.setItem('scintti-18', '1') } catch {} ; afterGate() }
+ok ? afterGate() : show('gate')
+
+/* ---------- Mod fără cameră ---------- */
+$('preview').onclick = () => { unlockSpeech(); startStory() }
+function unlockSpeech() { narr.play().catch(() => {}); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u) } catch {} }
+
+/* ---------- WebAR: recunoașterea etichetei (MindAR) ---------- */
+$('scan').onclick = async () => {
+  unlockSpeech()
+  const note = $('scanNote')
+  let hasTarget = false
+  try { hasTarget = (await fetch('targets.mind', { method: 'HEAD' })).ok } catch {}
+  if (!hasTarget) { note.textContent = 'Eticheta nu e încă încărcată în acest prototip. Între timp, ascultă povestea fără cameră.'; return }
+  if (!navigator.mediaDevices?.getUserMedia) { note.textContent = 'Camera nu e disponibilă aici. Deschide linkul direct în Safari sau Chrome.'; return }
+  note.textContent = 'Pornesc camera…'
+  try {
+    const THREE = await import('three')
+    const { MindARThree } = await import('mindar-image-three')
+    const mind = new MindARThree({ container: $('ar'), imageTargetSrc: 'targets.mind', uiScanning: 'no', uiLoading: 'no', filterMinCF: 0.0001, filterBeta: 0.001 })
+    const { renderer, scene, camera } = mind
+    const anchor = mind.addAnchor(0)
+    // „Eticheta prinde viață”: un inel auriu în jurul ovalului + scântei care urcă din etichetă
+    const gold = 0xF3DC94
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.47, 0.5, 96), new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0, side: THREE.DoubleSide }))
+    ring.scale.set(0.7, 0.9, 1); ring.position.set(0, 0.11, 0.01)
+    anchor.group.add(ring)
+    const N = 140, pos = new Float32Array(N * 3), seed = []
+    for (let i = 0; i < N; i++) { seed.push({ x: (Math.random() - .5) * .7, y: (Math.random() - .5) * .9, v: .15 + Math.random() * .45, d: Math.random() * 3 }) }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ color: gold, size: 0.025, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
+    anchor.group.add(sparks)
+    let t0 = null, storyTimer = null
+    anchor.onTargetFound = () => {
+      $('scanning').classList.add('hidden')
+      if (t0 === null) { t0 = performance.now(); if (idx < 0) XP.track('scan') }
+      if (idx < 0 && !storyTimer) storyTimer = setTimeout(() => startStory(), 2600)
+    }
+    await mind.start()
+    renderer.setAnimationLoop(() => {
+      if (t0 !== null) {
+        const t = (performance.now() - t0) / 1000
+        ring.material.opacity = Math.min(1, t * 1.5) * (.75 + .25 * Math.sin(t * 4))
+        const k = 1 + Math.min(.06, t * .03); ring.scale.set(.7 * k, .9 * k, 1)
+        sparks.material.opacity = Math.min(.95, t)
+        for (let i = 0; i < N; i++) {
+          const sd = seed[i], life = ((t * sd.v + sd.d) % 1.6)
+          pos[i * 3] = sd.x + Math.sin(life * 4 + i) * .02
+          pos[i * 3 + 1] = sd.y + .1 + life * .9
+          pos[i * 3 + 2] = .02 + life * .35
+        }
+        geo.attributes.position.needsUpdate = true
+      }
+      renderer.render(scene, camera)
+    })
+    show('scanning')
+  } catch (e) {
+    note.textContent = 'Nu am putut porni camera. Permite accesul la cameră sau ascultă povestea fără cameră.'
+  }
+}
+}
+</script>
+</body>
+</html>

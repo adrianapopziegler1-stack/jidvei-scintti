@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eticheta vie · prototip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+/* VOICE: o scrisoare de prezentare către un director comercial: scurtă, concretă, elegantă
+   IDEA: sticla devine un canal de vânzare care se poate măsura
+   PICTURE: patru module, fiecare cu ce face pentru vânzări și un buton de încercat
+   COLOUR and TYPE: negru, aur, fildeș · Cormorant pentru titluri, Inter pentru text
+   LAYOUT: titlu, cele 4 module în grilă, „cum îl încerci”, „cum lucrăm” */
+:root{--bg:#0B0B0C;--panel:#151517;--line:rgba(255,255,255,.09);--ink:#EFE6D2;--mute:#A39D90;--gold:#D9B45A;--gold2:#F3DC94}
+*{box-sizing:border-box;margin:0;min-width:0}
+html{background:#0B0B0C}
+body{background:radial-gradient(90% 50% at 80% 0%,#241c0e,var(--bg) 60%) no-repeat,var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:clamp(24px,5vw,64px) max(5vw,18px)}
+.k{font-size:13px;color:var(--gold)}
+h1{font:600 clamp(36px,6vw,64px)/1.03 "Cormorant Garamond",serif;max-width:820px;margin-top:10px;text-wrap:balance}
+.lead{font-size:clamp(17px,2vw,19px);color:var(--mute);max-width:640px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:40px}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:10px}
+.card h2{font:600 26px/1.1 "Cormorant Garamond",serif}
+.card .for{font-size:14px;color:var(--gold)}
+.card p{color:var(--mute);font-size:15px}
+.card a{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--gold);color:#17120A;text-decoration:none;font-weight:500}
+.card a.alt{background:none;color:var(--ink);border:1px solid rgba(217,180,90,.5)}
+h3{font:600 30px/1.1 "Cormorant Garamond",serif;margin:56px 0 14px}
+ol{padding-left:1.2em;display:grid;gap:10px;max-width:720px}ol li::marker{color:var(--gold)}
+.terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:720px){.terms{grid-template-columns:minmax(0,1fr)}}
+.terms div{border-top:1px solid rgba(217,180,90,.5);padding-top:12px}
+.terms b{display:block;font-weight:600}
+.terms span{color:var(--mute);font-size:15px}
+footer{margin-top:56px;font-size:13px;color:var(--mute)}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="k" id="k"></div>
+  <h1>Sticla devine un canal de vânzare care se poate măsura.</h1>
+  <p class="lead">Omul scanează eticheta și aude povestea vinului. Brandul află cine, unde și când a scanat, iar fiecare scanare poate duce la o comandă: de pe raft, din restaurant, de la o petrecere sau dintr-un cadou corporate.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="for">Pentru consumator · raft și HoReCa</div>
+      <h2>Eticheta vie</h2>
+      <p>Scanezi sticla, iar din etichetă iese povestea soiului, spusă la persoana întâi. La final: codul de comandă și butonul spre magazin.</p>
+      <a id="l1" href="eticheta.html?c=raft">Încearcă pe telefon</a>
+    </div>
+    <div class="card">
+      <div class="for">Pentru directorul comercial</div>
+      <h2>Panoul comercial</h2>
+      <p>Scanări pe zile, orașe, ore de vârf, canale și drumul până la comandă. Plus recomandările pentru luna următoare.</p>
+      <a href="dashboard.html">Deschide panoul</a>
+    </div>
+    <div class="card">
+      <div class="for">Pentru vânzări B2B</div>
+      <h2>Cutia care vorbește</h2>
+      <p>Compania își scrie mesajul o singură dată, primește QR-ul pentru cutii, iar destinatarul vede urarea înainte de poveste.</p>
+      <a href="gift.html">Creează un cadou</a>
+    </div>
+    <div class="card">
+      <div class="for">Pentru cluburi, petreceri și evenimente</div>
+      <h2>Peretele de scântei</h2>
+      <p>Invitații scanează brățara și trimit un toast, care urcă pe ecranul mare ca o bulă aurie. Brandul e în centrul serii, fără un cuvânt de reclamă.</p>
+      <a href="party.html">Ecranul mare</a>
+      <a class="alt" href="toast.html?c=eveniment" style="margin-top:0">Telefonul invitatului</a>
+    </div>
+  </div>
+
+  <h3>Cum îl încerci în 2 minute</h3>
+  <ol>
+    <li>Pe telefon, deschide <b>Eticheta vie</b> și ascultă povestea (cu sunetul pornit).</li>
+    <li>Pe <b>același telefon</b>, deschide Panoul comercial: în „Live din demo” apar pașii tocmai făcuți.</li>
+    <li>Creează un cadou și deschide-l ca destinatar: vezi mesajul companiei înainte de poveste.</li>
+    <li>Pe laptop, pune Peretele de scântei pe tot ecranul. Din alt tab, trimite un toast.</li>
+  </ol>
+  <p style="color:var(--mute);font-size:14px;margin-top:10px">În prototip, datele live circulă doar pe același dispozitiv. Pe platforma reală ajung instant de pe orice telefon.</p>
+
+  <h3>Cum lucrăm</h3>
+  <div class="terms">
+    <div><b>Implementare</b><span>Etichete, povești, platformă și panou, configurate pentru portofoliul vostru.</span></div>
+    <div><b>Abonament lunar</b><span>Campanii noi în fiecare lună, găzduire, raport de vânzări și recomandări.</span></div>
+    <div><b>Pilot</b><span>O sticlă, un oraș, 60 de zile, cu cifre la final.</span></div>
+  </div>
+
+  <footer>Prototip neoficial, realizat pentru prezentare. Consumul de alcool este interzis minorilor.</footer>
+</div>
+<script>document.getElementById('k').textContent = `${BRAND.house} · ${BRAND.productFull} · prototip`</script>
+</body>
+</html>

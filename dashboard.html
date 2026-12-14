@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panou comercial Scintti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="track.js"></script>
+<style>
+/* VOICE: biroul unui director comercial: clar, sobru, cu un fir de aur al brandului
+   IDEA: raportul lunar care spune ce s-a vândut, unde și ce facem luna asta
+   PICTURE: graficul scanărilor pe zile, mare, în primul ecran, plus fluxul live
+   COLOUR and TYPE: grafit #121214, panouri #18181B, aur #D9B45A ca singură culoare de date · Inter + Cormorant pentru titlu
+   LAYOUT: KPI-uri sus, grafic principal + canale, apoi orașe, ore de vârf, funnel, recomandări */
+:root{--bg:#0E0E10;--panel:#17171A;--line:rgba(255,255,255,.08);--ink:#EDE8DC;--mute:#9C978C;--gold:#D9B45A;--gold-soft:rgba(217,180,90,.16);--up:#6FCF97;--down:#EB8A7A}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+h1{font:600 clamp(28px,4vw,40px)/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em}
+h2{font-size:14px;font-weight:600;margin-bottom:12px}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select{font:inherit;color:inherit}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{background:none;border:0;border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#17120A}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--mute)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.eyebrow{font-size:13px;color:var(--gold);margin-bottom:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-bottom:12px}
+.kpi .v{font-size:clamp(26px,3.2vw,34px);font-weight:600;letter-spacing:-.01em;margin-top:4px}
+.kpi .d{font-size:13px;margin-top:2px}
+.up{color:var(--up)}.down{color:var(--down)}
+</style>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow" id="brandLine"></div>
+      <h1>Panou comercial · eticheta vie</h1>
+      <p class="mute" style="margin-top:6px">Cine scanează sticla, unde, când și cât ajunge până la comandă.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <span class="badge">Date demonstrative + scanările live din demo</span>
+      <div class="seg" role="group" aria-label="Perioadă">
+        <button data-p="7">7 zile</button><button data-p="30" aria-pressed="true">30 zile</button><button data-p="90">90 zile</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:280px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:#232327;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .12s;z-index:3}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;cursor:default}
+.bar .track{display:block;height:10px;background:rgba(255,255,255,.05);border-radius:4px;overflow:hidden}
+.bar .fill{display:block;height:100%;background:var(--gold);border-radius:0 4px 4px 0;transition:width .6s}
+.bar:hover .fill{filter:brightness(1.15)}
+</style>
+  <section class="main">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h2>Scanări pe zi</h2><span class="mute num" style="font-size:13px" id="peakNote"></span></div>
+      <div class="fig" id="lineFig"><svg id="line"></svg><div class="tip" id="lineTip"></div></div>
+    </div>
+    <div class="panel">
+      <h2>De unde vin scanările (canal)</h2>
+      <div class="bars" id="channels"></div>
+      <p class="mute" style="font-size:13px;margin-top:14px">Fiecare QR are canalul lui: raft, meniu HoReCa, brățară de eveniment, cutie cadou.</p>
+    </div>
+  </section>
+
+<style>
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(max-width:1000px){.three{grid-template-columns:minmax(0,1fr)}}
+.heat{display:grid;grid-template-columns:2.2em repeat(12,minmax(0,1fr));gap:3px;font-size:11px}
+.heat .c{aspect-ratio:1;border-radius:3px;background:var(--gold)}
+.heat .c:hover{outline:1px solid var(--ink)}
+.heat .l{color:var(--mute);display:flex;align-items:center}
+.heat .h{color:var(--mute);text-align:center}
+.legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:10px}
+.legend i{flex:none;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(217,180,90,.08),rgba(217,180,90,1))}
+</style>
+  <section class="three">
+    <div class="panel"><h2>Top orașe</h2><div class="bars" id="cities"></div></div>
+    <div class="panel"><h2>Ore de vârf</h2><div class="heat" id="heat"></div><div class="legend">puține <i></i> multe</div></div>
+    <div class="panel"><h2>De la scanare la comandă</h2><div class="bars" id="funnel"></div><p class="mute" style="font-size:13px;margin-top:12px" id="funnelNote"></p></div>
+  </section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.feed{display:grid;gap:8px;max-height:260px;overflow:auto}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03)}
+.ev.new{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:var(--gold-soft)}}
+.recs{display:grid;gap:10px;padding-left:1.1em}
+.recs li::marker{color:var(--gold)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+</style>
+  <section class="two">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">Live din demo</h2><span class="badge"><span class="dot" id="liveDot"></span><span id="liveCount" class="num">0 evenimente</span></span></div>
+      <p class="mute" style="font-size:13px;margin:6px 0 12px">Deschide eticheta vie pe acest dispozitiv: fiecare pas apare aici în timp real.</p>
+      <div class="feed" id="feed"></div>
+    </div>
+    <div class="panel">
+      <h2>Ce facem luna asta</h2>
+      <ol class="recs" id="recs"></ol>
+      <details><summary>Vezi datele zilnice în tabel</summary><div class="scroll"><table id="tbl"></table></div></details>
+    </div>
+  </section>
+  <p class="mute" style="font-size:12px">Prototip. Cifrele sunt simulate pentru demonstrație; evenimentele „Live” sunt reale, din browserul acesta.</p>
+</div>
+
+<script>
+{
+const B = window.BRAND
+document.getElementById('brandLine').textContent = `${B.house} · ${B.productFull}`
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const fmt = (n) => Math.round(n).toLocaleString('ro-RO')
+
+/* ---------- date demonstrative, deterministe ---------- */
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 } }
+const DAYS = 180
+const today = new Date(); today.setHours(0, 0, 0, 0)
+const r = rng(42)
+const series = Array.from({ length: DAYS }, (_, i) => {
+  const d = new Date(today); d.setDate(d.getDate() - (DAYS - 1 - i))
+  const dow = d.getDay(), m = d.getMonth(), dom = d.getDate()
+  let v = 70 + i * 0.55
+  if (dow === 5 || dow === 6) v *= 1.55
+  if (m === 11) v *= 1 + Math.min(dom, 31) / 30
+  if (m === 11 && dom === 31) v *= 1.8
+  v *= 0.85 + r() * 0.3
+  return { d, v: Math.round(v) }
+})
+const CH = [['raft', .44], ['horeca', .25], ['eveniment', .19], ['cadou', .12]]
+const CITIES = [['Cluj-Napoca', .26], ['București', .24], ['Brașov', .11], ['Sibiu', .09], ['Alba Iulia', .08], ['Timișoara', .07]]
+
+let period = 30
+function slice(p, offset = 0) { return series.slice(DAYS - p * (offset + 1), DAYS - p * offset) }
+const sum = (a) => a.reduce((s, x) => s + x.v, 0)
+
+/* ---------- KPI ---------- */
+function kpis() {
+  const cur = sum(slice(period)), prev = sum(slice(period, 1))
+  const rows = [
+    ['Scanări', cur, prev],
+    ['Oameni unici', cur * .71, prev * .7],
+    ['Au ascultat povestea', cur * .62, prev * .58, true],
+    ['Click spre magazin', cur * .14, prev * .12],
+    ['Cutii cadou comandate', cur * .012, prev * .009],
+  ]
+  $('kpis').innerHTML = rows.map(([label, v, p, pct]) => {
+    const ch = ((v - p) / p) * 100
+    const val = pct ? `${Math.round((v / cur) * 100)}%` : fmt(v)
+    return `<div class="panel kpi"><div class="mute" style="font-size:13px">${label}</div><div class="v num">${val}</div><div class="d"><span class="num ${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(0)}%</span> <span class="mute">vs. perioada anterioară</span></div></div>`
+  }).join('')
+}
+
+/* ---------- grafic linie ---------- */
+const svg = $('line'), fig = $('lineFig'), tip = $('lineTip')
+let pts = []
+function drawLine() {
+  const data = slice(period)
+  const W = svg.clientWidth, H = svg.clientHeight, L = 40, R = 8, T = 10, Bm = 26
+  const max = Math.max(...data.map((x) => x.v)) * 1.1
+  const x = (i) => L + (i / (data.length - 1)) * (W - L - R)
+  const y = (v) => T + (1 - v / max) * (H - T - Bm)
+  pts = data.map((p, i) => ({ ...p, X: x(i), Y: y(p.v) }))
+  const ticks = 4, grid = Array.from({ length: ticks + 1 }, (_, k) => (max / ticks) * k)
+  const small = W < 520
+  const every = Math.ceil(data.length / (small ? 4 : 7))
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p.X.toFixed(1)},${p.Y.toFixed(1)}`).join('')
+  const area = `${path}L${pts.at(-1).X},${y(0)}L${pts[0].X},${y(0)}Z`
+  svg.innerHTML = `
+    <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#D9B45A" stop-opacity=".22"/><stop offset="1" stop-color="#D9B45A" stop-opacity="0"/></linearGradient></defs>
+    ${grid.map((g) => `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="rgba(255,255,255,.06)"/><text x="${L - 8}" y="${y(g) + 4}" text-anchor="end" fill="#9C978C" font-size="11">${fmt(g)}</text>`).join('')}
+    ${pts.map((p, i) => i % every === 0 ? `<text x="${p.X}" y="${H - 6}" text-anchor="middle" fill="#9C978C" font-size="11">${p.d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}</text>` : '').join('')}
+    <path d="${area}" fill="url(#ga)"/>
+    <path d="${path}" fill="none" stroke="#D9B45A" stroke-width="2" stroke-linejoin="round"/>
+    <line id="cross" y1="${T}" y2="${y(0)}" stroke="rgba(239,230,210,.35)" opacity="0"/>
+    <circle id="hov" r="5" fill="#D9B45A" stroke="#17171A" stroke-width="2" opacity="0"/>
+    <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="hit"/>`
+  const peak = data.reduce((a, b) => (b.v > a.v ? b : a))
+  $('peakNote').textContent = `Vârf: ${fmt(peak.v)} pe ${peak.d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' })}`
+  const hit = svg.querySelector('#hit'), cross = svg.querySelector('#cross'), hov = svg.querySelector('#hov')
+  const move = (ev) => {
+    const bx = svg.getBoundingClientRect(), mx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - bx.left
+    let best = pts[0]; for (const p of pts) if (Math.abs(p.X - mx) < Math.abs(best.X - mx)) best = p
+    cross.setAttribute('x1', best.X); cross.setAttribute('x2', best.X); cross.setAttribute('opacity', 1)
+    hov.setAttribute('cx', best.X); hov.setAttribute('cy', best.Y); hov.setAttribute('opacity', 1)
+    tip.innerHTML = `<div class="mute">${best.d.toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' })}</div><b class="num">${fmt(best.v)}</b> scanări`
+    tip.style.opacity = 1
+    tip.style.left = Math.min(best.X + 12, W - tip.offsetWidth) + 'px'; tip.style.top = Math.max(0, best.Y - 54) + 'px'
+  }
+  hit.onmousemove = move; hit.ontouchmove = move
+  hit.onmouseleave = () => { tip.style.opacity = 0; cross.setAttribute('opacity', 0); hov.setAttribute('opacity', 0) }
+}
+const ro = new ResizeObserver(drawLine); ro.observe(fig)
+
+/* ---------- bare ---------- */
+function bars(el, rows, total) {
+  const max = Math.max(...rows.map((r) => r[1]))
+  el.innerHTML = rows.map(([name, v, extra]) => `<div class="bar" title="${esc(name)}: ${fmt(v)}"><span>${esc(name)}</span><span class="track"><span class="fill" style="width:${(v / max) * 100}%"></span></span><span class="num mute">${extra || fmt(v)}</span></div>`).join('')
+}
+function blocks() {
+  const tot = sum(slice(period))
+  bars($('channels'), CH.map(([k, s]) => [B.channels[k], tot * s, `${Math.round(s * 100)}%`]))
+  bars($('cities'), CITIES.map(([k, s]) => [k, tot * s]))
+  const f = [['Scanări', tot], ['Poveste ascultată', tot * .62], ['Click magazin', tot * .14], ['Cod folosit', tot * .045]]
+  bars($('funnel'), f.map(([k, v]) => [k, v, `${fmt(v)} · ${Math.round((v / tot) * 100)}%`]))
+  $('funnelNote').textContent = `Codul ${B.promo} leagă scanarea de vânzarea reală din magazin.`
+  // heatmap: 7 zile × 12 intervale de 2 ore
+  const days = ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du']
+  const rr = rng(7)
+  let html = '<span></span>' + Array.from({ length: 12 }, (_, h) => `<span class="h">${h % 3 === 0 ? h * 2 : ''}</span>`).join('')
+  days.forEach((d, di) => {
+    html += `<span class="l">${d}</span>`
+    for (let h = 0; h < 12; h++) {
+      const hour = h * 2
+      let v = hour >= 18 || hour <= 0 ? .8 : hour >= 12 ? .45 : hour >= 8 ? .2 : .06
+      if (di >= 4) v *= 1.5
+      if ((di === 4 || di === 5) && hour >= 20) v = 1
+      v = Math.min(1, v * (.85 + rr() * .3))
+      html += `<span class="c" style="opacity:${(.08 + v * .92).toFixed(2)}" title="${d} ${hour}:00–${hour + 2}:00 · ${Math.round(v * 100)}% din vârf"></span>`
+    }
+  })
+  $('heat').innerHTML = html
+  // recomandări
+  const recs = [
+    `Vinerea și sâmbăta după ora 20 sunt de 3 ori mai active: acolo programăm activările în club și postările sponsorizate.`,
+    `HoReCa aduce ${Math.round(CH[1][1] * 100)}% din scanări cu doar QR pe meniu. Extindem în încă 10 restaurante din Cluj și Brașov.`,
+    `${Math.round(.14 / .62 * 100)}% dintre cei care ascultă povestea dau click spre magazin. Testăm un final cu ofertă de 6 sticle.`,
+    `Cadourile corporate cresc în decembrie: trimitem kitul „Cutia care vorbește” către 30 de companii din portofoliul de vânzări.`,
+  ]
+  $('recs').innerHTML = recs.map((t) => `<li>${esc(t)}</li>`).join('')
+  $('tbl').innerHTML = '<tr><th>Zi</th><th class="n">Scanări</th></tr>' + slice(period).slice().reverse().map((p) => `<tr><td>${p.d.toLocaleDateString('ro-RO')}</td><td class="n num">${fmt(p.v)}</td></tr>`).join('')
+}
+
+/* ---------- live ---------- */
+const LABEL = { scan: 'Etichetă scanată', story_start: 'A pornit povestea', story_end: 'A ascultat povestea până la final', shop: 'Click spre magazin', share: 'A trimis povestea', gift_view: 'A deschis un cadou corporate', toast: 'Toast trimis la eveniment' }
+function evRow(e, isNew) {
+  const t = new Date(e.t).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  return `<div class="ev${isNew ? ' new' : ''}"><span class="dot"></span><span>${esc(LABEL[e.type] || e.type)} <span class="mute">· ${esc(B.channels[e.channel] || e.channel)}</span></span><span class="num mute">${t}</span></div>`
+}
+function renderFeed(newest) {
+  const all = XP.all().slice(-30).reverse()
+  $('liveCount').textContent = `${all.length} evenimente`
+  $('feed').innerHTML = all.length ? all.map((e, i) => evRow(e, newest && i === 0)).join('') : '<p class="mute" style="font-size:14px">Încă nimic. Scanează eticheta sau deschide povestea pe acest dispozitiv.</p>'
+}
+XP.onLive(() => renderFeed(true))
+renderFeed()
+
+/* ---------- perioadă ---------- */
+for (const b of document.querySelectorAll('.seg button')) b.onclick = () => {
+  period = +b.dataset.p
+  for (const x of document.querySelectorAll('.seg button')) x.setAttribute('aria-pressed', x === b)
+  kpis(); blocks(); drawLine()
+}
+kpis(); blocks()
+}
+</script>
+</body>
+</html>
