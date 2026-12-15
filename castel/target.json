@@ -1,0 +1,31 @@
+{
+ "imagePath": "castel/castel_luminance.jpg",
+ "metadata": null,
+ "name": "castel",
+ "type": "CYLINDER",
+ "properties": {
+  "left": 13,
+  "top": 0,
+  "width": 999,
+  "height": 1332,
+  "isRotated": false,
+  "originalWidth": 1024,
+  "originalHeight": 1332,
+  "targetCircumferenceTop": 1365,
+  "cylinderCircumferenceTop": 4122,
+  "cylinderCircumferenceBottom": 4122,
+  "cylinderSideLength": 1775.56640625,
+  "arcAngle": 119.21397379912663,
+  "coniness": 0,
+  "inputMode": "ADVANCED",
+  "unit": "mm"
+ },
+ "resources": {
+  "originalImage": "castel_original.jpg",
+  "croppedImage": "castel_cropped.jpg",
+  "thumbnailImage": "castel_thumbnail.jpg",
+  "luminanceImage": "castel_luminance.jpg"
+ },
+ "created": 1797368097017,
+ "updated": 1797368097017
+}
