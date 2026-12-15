@@ -84,10 +84,10 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
 
     // portretul se desprinde și se întoarce ușor spre privitor
     const up = ease(clamp((t - 1) / 1.6)) * (1 - ease(clamp((t - T.back) / 1.8)))
-    pivot.position.z = .004 + .055 * up
-    pivot.rotation.y = up * (-.2 + .05 * Math.sin(t * .7))
-    pivot.rotation.x = up * .035 * Math.sin(t * .5)
-    pivot.scale.setScalar(1 + .04 * up)
+    pivot.position.z = .004 + .09 * up
+    pivot.rotation.y = up * (-.32 + .1 * Math.sin(t * .7))
+    pivot.rotation.x = up * .06 * Math.sin(t * .5)
+    pivot.scale.setScalar(1 + .07 * up + .01 * up * Math.sin(t * 1.3))
     portrait.material.uniforms.uGlow.value = .12 * up
 
     // buzele sincronizate pe voce: urmăresc timpul real al vocii, cu t ca rezervă
