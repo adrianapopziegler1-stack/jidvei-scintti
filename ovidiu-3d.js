@@ -82,6 +82,14 @@
     const p2 = mk(`uniform sampler2D src; uniform vec2 uPx; varying vec2 vUv; void main(){ vec3 s = vec3(0.); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture2D(src, vUv + vec2(float(i), float(j)) * uPx).rgb; gl_FragColor = vec4(s / 9., 1.); }`, { src: { value: rt1.texture }, uPx: { value: new THREE.Vector2(1 / 64, 1 / 128) } })
     return { rt1, rt2, cam2, p1, p2 }
   }
+  // netezirea poziției: tremurul mic al urmăririi e filtrat, mișcările reale trec repede
+  const tgtP = new THREE.Vector3(), tgtQ = new THREE.Quaternion(); let tgtS = 1, poseInit = false
+  function smoothPose() {
+    if (!mesh || !poseInit) return
+    const dist = mesh.position.distanceTo(tgtP) / Math.max(tgtS, 1e-3), ang = mesh.quaternion.angleTo(tgtQ)
+    const a = Math.min(1, .3 + dist * 18 + ang * 12)
+    mesh.position.lerp(tgtP, a); mesh.quaternion.slerp(tgtQ, a); mesh.scale.setScalar(mesh.scale.x + (tgtS - mesh.scale.x) * a)
+  }
   let VW = 0, VH = 0, camTex = null, mesh = null, mat = null, found = false, started = false, shownAt = 0, ended = false, XRS = null, lastDetail = null
 
   function loadTex(url) {
@@ -113,7 +121,8 @@
       const geo = new THREE.CylinderGeometry(g.radiusTop, g.radiusBottom, g.height, 64, 1, true, g.arcStartRadians + ARC_OFF, g.arcLengthRadians)
       mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 5; scene.add(mesh)
     }
-    mesh.position.set(d.position.x, d.position.y, d.position.z); mesh.quaternion.set(d.rotation.x, d.rotation.y, d.rotation.z, d.rotation.w); mesh.scale.set(d.scale, d.scale, d.scale)
+    tgtP.set(d.position.x, d.position.y, d.position.z); tgtQ.set(d.rotation.x, d.rotation.y, d.rotation.z, d.rotation.w); tgtS = d.scale
+    if (!poseInit) { mesh.position.copy(tgtP); mesh.quaternion.copy(tgtQ); mesh.scale.setScalar(tgtS); poseInit = true }
     mesh.visible = true
   }
 
@@ -186,12 +195,13 @@
       mat.uniforms.uOp.value = visible ? k : 0
       mat.uniforms.uPlay.value = started ? 1 : 0
       if (mesh) mesh.visible = found
+      smoothPose()
       dbg({ found, started, t: video.currentTime.toFixed(2), paused: video.paused, rs: video.readyState, res: s.x + 'x' + s.y, scale: lastDetail ? lastDetail.scale.toFixed(3) : '-' })
     },
     listeners: [].concat([
       { event: 'reality.imagefound', process: ({ detail }) => { if (!ready) return; found = true; lastDetail = detail; placeMesh(detail); $('scanning').classList.add('hidden'); if (!started || ended) showTap(true); track('found') } },
       { event: 'reality.imageupdated', process: ({ detail }) => { if (!ready) return; if (!found) { found = true; $('scanning').classList.add('hidden'); if (!started || ended) showTap(true) } lastDetail = detail; placeMesh(detail) } },
-      { event: 'reality.imagelost', process: () => { found = false; if (!started || ended) showTap(false) } },
+      { event: 'reality.imagelost', process: () => { found = false; poseInit = false; if (!started || ended) showTap(false) } },
     ]).map((l) => ({ event: l.event, process: (e) => { try { l.process(e) } catch (err) { console.error('[ovidiu]', l.event, err && err.stack || err) } } })),
   }
 
