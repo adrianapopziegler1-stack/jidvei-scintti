@@ -7,6 +7,7 @@ export function runExperience(o) {
   const track = (t, d) => { try { window.XP && XP.track(t, { product: o.id, ...d }) } catch {} }
   let started = false, muted = false, voice = null, lineIdx = -1, timer = null, finished = false
   const narr = new Audio(); let hasAudio = !!o.audioBase
+  window.__xpNarr = narr
 
   const pickVoice = () => {
     const vs = window.speechSynthesis?.getVoices?.() || []

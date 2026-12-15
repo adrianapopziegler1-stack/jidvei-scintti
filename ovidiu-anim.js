@@ -32,6 +32,26 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
   const tearM = new THREE.Mesh(new THREE.PlaneGeometry(P.w, P.h), new THREE.MeshBasicMaterial({ map: ptex, transparent: true, depthWrite: false }))
   tearM.position.z = .002; tearM.renderOrder = 4; pivot.add(tearM)
 
+  // opțional: clipul cu buze sincronizate (doar liniile gravurii, cu mască), peste portret
+  let lips = null
+  if (timing.lips) {
+    const Lp = timing.lips, [bx0, by0, bx1, by1] = Lp.box
+    const v = document.createElement('video')
+    Object.assign(v, { src: Lp.src, muted: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' })
+    v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); try { v.load() } catch {}
+    const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { map: { value: vt }, uOp: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; uniform float uOp; varying vec2 vUv; void main(){ vec3 c = texture2D(map, vec2(vUv.x * .5, vUv.y)).rgb; float a = texture2D(map, vec2(.5 + vUv.x * .5, vUv.y)).r; gl_FragColor = vec4(c, a * uOp); }',
+    })
+    const w = (bx1 - bx0) / L.W, h = (by1 - by0) / L.W
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat)
+    m.position.set((bx0 + bx1) / 2 / L.W - .5, (L.H / 2 - (by0 + by1) / 2) / L.W, .0045); m.renderOrder = 3
+    group.add(m)
+    lips = { v, mat, at: Lp.voiceAt, dur: Lp.dur }
+  }
+
   const path = L.tear.map(([x, y]) => [(x - px0) * ps, (y - py0) * ps])
   const seg = []; let total = 0
   for (let i = 1; i < path.length; i++) { const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(d); total += d }
@@ -60,6 +80,20 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
     pivot.rotation.x = up * .035 * Math.sin(t * .5)
     pivot.scale.setScalar(1 + .04 * up)
     portrait.material.uniforms.uGlow.value = .12 * up
+
+    // buzele sincronizate pe voce: urmăresc timpul real al vocii, cu t ca rezervă
+    if (lips) {
+      const n = window.__xpNarr
+      const vt = n && !n.paused && n.currentTime > 0 ? n.currentTime : t - 1.2
+      const lt = vt - lips.at
+      const lo = ease(clamp(lt / .3))
+      lips.mat.uniforms.uOp.value = op * lo
+      portrait.material.uniforms.uOp.value = op * (1 - lo)
+      if (lt >= 0 && lt < lips.dur) {
+        if (lips.v.paused) lips.v.play().catch(() => {})
+        if (Math.abs(lips.v.currentTime - lt) > .2) lips.v.currentTime = lt
+      } else if (lt < 0 && !lips.v.paused) { lips.v.pause(); lips.v.currentTime = 0 }
+    }
 
     // lacrima
     pxc.clearRect(0, 0, PW, PH)
