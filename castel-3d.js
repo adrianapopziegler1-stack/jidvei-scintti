@@ -73,17 +73,20 @@
     vec4 M = texture2D(masks, uv);
     if (uMode > 2.5) { gl_FragColor = vec4(vec3(1., .2, .2), .45); return; }
     if (uHasCam < .5) { gl_FragColor = vec4(0.); return; }
+    if (uMode > 1.5) { gl_FragColor = vec4(raw(gl_FragCoord.xy) * vec3(1., .85, .85), 1.); return; }
     // din coordonatele etichetei în pixeli de ecran (pentru unduirea apei)
     vec2 ux = dFdx(vUv), uy = dFdy(vUv);
     float det = ux.x * uy.y - uy.x * ux.y;
     float dy = (sin(P.x * .055 + uT * 2.1) * 1.3 + sin(P.x * .12 - uT * 3.3) * .7) * M.g * uWater;
     vec2 du = vec2(0., -dy / 1332. / uCrop.w);
     vec2 off = abs(det) > 1e-12 ? vec2(uy.y * du.x - uy.x * du.y, -ux.y * du.x + ux.x * du.y) / det : vec2(0.);
-    off = clamp(off, vec2(-6.), vec2(6.));
     vec3 base = raw(gl_FragCoord.xy);
-    vec3 col = raw(gl_FragCoord.xy + off);
     vec3 paper = lowc(gl_FragCoord.xy);
     float pl = max(dot(paper, vec3(.333)), .02), bl = dot(base, vec3(.333));
+    // apa se unduiește doar pe desenul deschis, niciodată pe marginea unei litere
+    vec3 bmin = min(min(raw(gl_FragCoord.xy + vec2(5., 0.)), raw(gl_FragCoord.xy - vec2(5., 0.))), min(raw(gl_FragCoord.xy + vec2(0., 5.)), raw(gl_FragCoord.xy - vec2(0., 5.))));
+    off = clamp(off, vec2(-5.), vec2(5.)) * smoothstep(.62, .85, min(bl, dot(bmin, vec3(.333))) / pl);
+    vec3 col = raw(gl_FragCoord.xy + off);
     float light = smoothstep(.5, .85, bl / pl);              // 1 pe hârtie și pe desenul deschis, 0 pe literele tipărite
     col += paper * .2 * M.g * uWater * pow(max(0., sin(P.x * .045 + P.y * .35 - uT * 3.6)), 24.) * light;
     float n = fbm(P * .0042 + vec2(uT * .09, -uT * .02)) * .65 + fbm(P * .011 - vec2(uT * .05, 0.)) * .35;
@@ -222,12 +225,14 @@
       await buildMaterial()
       ready = true
     },
-    onUpdate: ({ frameStartResult }) => {
+    onUpdate: ({ frameStartResult, processCpuResult }) => {
       if (!mat || !XRS) return
       const { renderer } = XRS
       const s = new THREE.Vector2(); renderer.getDrawingBufferSize(s); mat.uniforms.uRes.value.copy(s)
       // fluxul brut al camerei, cu aceeași încadrare ca pe ecran
-      const raw = frameStartResult && frameStartResult.cameraTexture
+      // același cadru pe care motorul îl afișează în fundal (cel sincronizat cu urmărirea), nu cel mai nou
+      const rr = processCpuResult && processCpuResult.reality
+      const raw = (!Q.has('newest') && rr && rr.realityTexture) || (frameStartResult && frameStartResult.cameraTexture)
       if (raw && VW) {
         if (!camTex) { camTex = new THREE.Texture(); low = makeLow(); low.p1.m.uniforms.raw.value = camTex; mat.uniforms.cam.value = low.rt2.texture; mat.uniforms.uHasCam.value = 1 }
         const pr = renderer.properties.get(camTex); pr.__webglTexture = raw; pr.__webglInit = true
