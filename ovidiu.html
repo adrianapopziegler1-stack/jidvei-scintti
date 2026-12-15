@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lacrima lui Ovidiu — eticheta vie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>:root{ --bg:#1A120C;--ink:#F1E4C8;--mute:rgba(241,228,200,.6);--acc:#E6C79A;--acc2:#E08A8F;--onacc:#2A1A10;--line:rgba(230,199,154,.4);--card:rgba(32,22,15,.94);--display:"Cormorant Garamond",Georgia,serif;--sans:Inter }</style>
+<link rel="stylesheet" href="xp.css">
+<script src="track.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+} }
+</script>
+</head>
+<body>
+<div id="ar"></div>
+
+<section class="screen" id="gate">
+  <div class="kick">MURFATLAR · VINUL</div>
+  <div class="mark"><span style="font-family:Cinzel,serif;font-size:.72em;letter-spacing:.04em">Lacrima lui Ovidiu</span></div>
+  <div class="rule"></div>
+  <p style="max-width:300px">Conținut pentru persoane cu vârsta de peste 18 ani. Ai împlinit 18 ani?</p>
+  <div class="row"><button class="cta" id="yes">Da, am peste 18 ani</button><a class="ghost" href="https://www.google.com">Nu</a></div>
+</section>
+
+<section class="screen hidden" id="start">
+  <div class="kick">MURFATLAR · VINUL</div>
+  <div class="mark"><span style="font-family:Cinzel,serif;font-size:.72em;letter-spacing:.04em">Lacrima lui Ovidiu</span></div>
+  <div class="sub">Exilatul de la Tomis</div>
+  <div class="rule"></div>
+  <p style="max-width:320px">Un poet alungat din Roma. O lacrimă care a devenit vin.</p>
+  <div class="row" style="flex-direction:column;align-items:center">
+    <button class="cta" id="scan">Scanează eticheta</button>
+    <button class="ghost" id="preview">Vezi fără cameră</button>
+  </div>
+  <p class="note" id="scanNote">Îndreaptă camera spre eticheta de pergament. Pornește sunetul.</p>
+</section>
+
+<section class="screen hidden" id="scanning"><div class="frame"></div><p>Caut eticheta…</p></section>
+
+<div id="hud" class="hidden">
+  <p id="cap"></p>
+  <div id="who">PUBLIUS OVIDIUS NASO</div>
+  <div class="ctl"><button id="mute">Sunet: pornit</button><button id="replay">Reia</button></div>
+</div>
+
+<div id="end" class="hidden">
+  <h2>Lacrima lui Ovidiu 5</h2>
+  <dl><dt>Stil</dt><dd>vin licoros, roșu</dd><dt>Maturare</dt><dd>păstrat și înnobilat în butoaie de stejar</dd><dt>Tărie</dt><dd>16% vol.</dd><dt>Volum</dt><dd>750 ml</dd><dt>Distincție</dt><dd>argint, The Global Fortified Masters 2025</dd></dl>
+  <div class="row" style="justify-content:flex-start">
+    <a class="cta" id="shop" href="https://www.murfatlar-vinul.ro" target="_blank" rel="noopener">Vezi vinul</a>
+    <button class="ghost" id="share">Trimite experiența</button>
+  </div>
+  <p class="legal">Numele „Lacrima lui Ovidiu” apare încă din 1914–1915, la primul spumant dobrogean. Ovidiu a fost exilat la Tomis (azi Constanța) de împăratul Augustus. Prototip neoficial, realizat pentru prezentare. Consumă alcool cu moderație.</p>
+</div>
+
+<script type="module">
+import { runExperience } from './ar-core.js'
+import { buildOvidiu } from './ovidiu-anim.js'
+runExperience({ id: 'ovidiu', targets: 'ovidiu/targets.mind', build: (THREE) => buildOvidiu(THREE), lines: ["Mă numesc Publius Ovidius Naso. Roma îmi recita versurile, până când un împărat m-a trimis la capătul lumii, aici, la Tomis.", "Am scris despre iernile de pe malul Pontului, când vinul îngheța în vase și oamenii îl beau rupt în bucăți.", "N-am mai văzut Roma niciodată. Dorul meu a rămas aici, în pământul acesta.", "Acum s-a făcut vin. Gustă-l încet. E lacrima mea."], pitch: .8, rate: .86 })
+</script>
+</body>
+</html>
