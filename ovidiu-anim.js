@@ -1,4 +1,4 @@
-import { fxMaterial, clamp, ease } from './ar-core.js'
+import { fxMaterial, clamp, ease } from './ar-core.js?v=5'
 
 // Lacrima lui Ovidiu: portretul se desprinde de pergament și se întoarce spre tine,
 // o lacrimă de vin rubiniu se formează în colțul ochiului, curge pe obraz și pătează pergamentul.
@@ -36,9 +36,12 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
   let lips = null
   if (timing.lips) {
     const Lp = timing.lips, [bx0, by0, bx1, by1] = Lp.box
-    const v = document.createElement('video')
-    Object.assign(v, { src: Lp.src, muted: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' })
-    v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); try { v.load() } catch {}
+    let v = window.__xpVideos?.[Lp.src]
+    if (!v) {
+      v = document.createElement('video')
+      Object.assign(v, { src: Lp.src, muted: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' })
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); try { v.load() } catch {}
+    }
     const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { map: { value: vt }, uOp: { value: 0 } },
@@ -86,7 +89,8 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
       const n = window.__xpNarr
       const vt = n && !n.paused && n.currentTime > 0 ? n.currentTime : t - 1.2
       const lt = vt - lips.at
-      const lo = ease(clamp(lt / .3))
+      const ready = lips.v.readyState >= 2 && (!lips.v.paused || lt >= lips.dur)
+      const lo = ready ? ease(clamp(lt / .3)) : 0
       lips.mat.uniforms.uOp.value = op * lo
       portrait.material.uniforms.uOp.value = op * (1 - lo)
       if (lt >= 0 && lt < lips.dur) {

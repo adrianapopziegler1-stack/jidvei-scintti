@@ -8,6 +8,16 @@ export function runExperience(o) {
   let started = false, muted = false, voice = null, lineIdx = -1, timer = null, finished = false
   const narr = new Audio(); let hasAudio = !!o.audioBase
   window.__xpNarr = narr
+  // clipurile se creează din start și se „deblochează” în chiar momentul apăsării (cerință iOS)
+  window.__xpVideos = window.__xpVideos || {}
+  for (const src of o.videos || []) {
+    const v = document.createElement('video')
+    v.muted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '')
+    v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = src
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none'
+    document.body.appendChild(v); window.__xpVideos[src] = v
+  }
+  const primeVideos = () => { for (const v of Object.values(window.__xpVideos)) { v.play().then(() => { v.pause(); v.currentTime = 0 }).catch(() => {}) } }
 
   const pickVoice = () => {
     const vs = window.speechSynthesis?.getVoices?.() || []
@@ -16,6 +26,7 @@ export function runExperience(o) {
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice }
   if (o.audio) { narr.src = o.audio; narr.preload = 'auto' }
   const unlock = () => {
+    primeVideos()
     if (o.audio) { narr.muted = true; narr.play().then(() => { narr.pause(); narr.currentTime = 0; narr.muted = muted }).catch(() => {}) }
     else narr.play().catch(() => {})
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u) } catch {} }
