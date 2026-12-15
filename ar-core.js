@@ -13,7 +13,11 @@ export function runExperience(o) {
     voice = vs.find((v) => /^ro/i.test(v.lang)) || null
   }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice }
-  const unlock = () => { narr.play().catch(() => {}); try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u) } catch {} }
+  if (o.audio) { narr.src = o.audio; narr.preload = 'auto' }
+  const unlock = () => {
+    if (o.audio) { narr.muted = true; narr.play().then(() => { narr.pause(); narr.currentTime = 0; narr.muted = muted }).catch(() => {}) }
+    else narr.play().catch(() => {})
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u) } catch {} }
   const stopVoice = () => { clearTimeout(timer); narr.onended = null; narr.pause(); try { speechSynthesis.cancel() } catch {} }
 
   function say(i) {
@@ -40,20 +44,33 @@ export function runExperience(o) {
     }
     timer = setTimeout(() => say(i + 1), est)
   }
+  function playTrack() {
+    const cap = $('cap'); let cur = -1
+    narr.currentTime = 0; narr.muted = muted
+    narr.ontimeupdate = () => {
+      let i = 0; for (let k = 0; k < o.cues.length; k++) if (narr.currentTime >= o.cues[k]) i = k
+      if (i !== cur) { cur = i; lineIdx = i; cap.style.opacity = 0; setTimeout(() => { cap.textContent = o.lines[i]; cap.style.opacity = 1 }, 200) }
+    }
+    narr.onended = () => setTimeout(finish, o.endDelay ?? 600)
+    narr.play().catch(() => { // fără sunet permis: doar subtitrare, pe aceleași repere
+      o.cues.forEach((c, i) => setTimeout(() => { cap.textContent = o.lines[i]; cap.style.opacity = 1 }, c * 1000))
+      setTimeout(finish, (o.duration || 30) * 1000 + (o.endDelay ?? 600))
+    })
+  }
   function begin() {
     if (started) return
     started = true; track('story_start')
     $('hud').classList.remove('hidden')
-    setTimeout(() => say(0), o.voiceDelay ?? 1200)
+    setTimeout(() => (o.audio ? playTrack() : say(0)), o.voiceDelay ?? 1200)
   }
   function finish() {
     if (finished) return
-    finished = true; stopVoice(); track('story_end')
+    finished = true; if (!o.audio) stopVoice(); track('story_end')
     setTimeout(() => { $('end').classList.remove('hidden'); $('cap').style.opacity = 0 }, 900)
   }
 
-  $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sunet: oprit' : 'Sunet: pornit'; if (started && !finished) say(lineIdx) }
-  $('replay').onclick = () => { finished = false; $('end').classList.add('hidden'); t0 = performance.now(); say(0) }
+  $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sunet: oprit' : 'Sunet: pornit'; if (o.audio) narr.muted = muted; else if (started && !finished) say(lineIdx) }
+  $('replay').onclick = () => { finished = false; $('end').classList.add('hidden'); t0 = performance.now(); if (o.audio) { narr.pause(); setTimeout(playTrack, o.voiceDelay ?? 1200) } else say(0) }
   $('share').onclick = async () => { track('share'); try { await navigator.clipboard.writeText(location.href.split('#')[0]); $('share').textContent = 'Link copiat ✓' } catch {} }
   if ($('shop')) $('shop').onclick = () => track('shop')
 

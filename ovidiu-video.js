@@ -4,7 +4,8 @@ import { fxMaterial, clamp, ease } from './ar-core.js'
 // (Flow a mărit eticheta și a întins-o la 9:16; aici o readucem la proporțiile reale) și pornește din eticheta reală.
 const RECT = { w: .896, h: 1.297, x: .0035, y: -.0125 } // zona din etichetă acoperită de clip, în unități de țintă
 
-export async function buildOvidiuVideo(THREE, base = 'ovidiu/') {
+export async function buildOvidiuVideo(THREE, base = 'ovidiu/', opts = {}) {
+  const startAt = opts.startAt ?? .4
   const L = await fetch(base + 'layout.json').then((r) => r.json())
   const tex = await new Promise((res, rej) => new THREE.TextureLoader().load(base + 'label.jpg', res, undefined, rej))
   tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false
@@ -34,7 +35,7 @@ export async function buildOvidiuVideo(THREE, base = 'ovidiu/') {
     const op = ease(clamp(t / .5))
     baseM.material.uniforms.uOp.value = op; baseM.material.uniforms.uT.value = t
     baseM.material.uniforms.uWarm.value = ease(clamp((t - .3) / 1.5))
-    if (!started && t > .4) { started = true; video.currentTime = 0; video.play().catch(() => {}) }
+    if (!started && t > startAt) { started = true; video.currentTime = 0; video.play().catch(() => {}) }
     vmat.uniforms.uOp.value = ease(clamp((t - .5) / .9))
   }
   update(0)

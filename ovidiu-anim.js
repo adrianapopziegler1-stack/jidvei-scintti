@@ -2,7 +2,7 @@ import { fxMaterial, clamp, ease } from './ar-core.js'
 
 // Lacrima lui Ovidiu: portretul se desprinde de pergament și se întoarce spre tine,
 // o lacrimă de vin rubiniu se formează în colțul ochiului, curge pe obraz și pătează pergamentul.
-export async function buildOvidiu(THREE, base = 'ovidiu/') {
+export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
   const L = await fetch(base + 'layout.json').then((r) => r.json())
   const tl = new THREE.TextureLoader()
   const load = (n) => new Promise((res, rej) => tl.load(base + n, (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; res(t) }, undefined, rej))
@@ -45,7 +45,7 @@ export async function buildOvidiu(THREE, base = 'ovidiu/') {
   }
   const blobs = Array.from({ length: 9 }, (_, i) => ({ a: i * .7 + Math.random(), d: .25 + Math.random() * .55, r: .35 + Math.random() * .45 }))
 
-  const T = { form: 3.6, run: 5.6, chin: 10.2, land: 10.9, bloom: 13.5, back: 21 }
+  const T = { form: 3.6, run: 5.6, chin: 10.2, land: 10.9, bloom: 13.5, back: 21, ...timing }
   function update(t) {
     const op = ease(clamp(t / .6))
     for (const m of [baseM, portrait]) { m.material.uniforms.uOp.value = op; m.material.uniforms.uT.value = t }
