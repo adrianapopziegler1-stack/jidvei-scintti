@@ -88,7 +88,8 @@
     if (!mesh || !poseInit) return
     const dist = mesh.position.distanceTo(tgtP) / Math.max(tgtS, 1e-3), ang = mesh.quaternion.angleTo(tgtQ)
     const a = Math.min(1, .3 + dist * 18 + ang * 12)
-    mesh.position.lerp(tgtP, a); mesh.quaternion.slerp(tgtQ, a); mesh.scale.setScalar(mesh.scale.x + (tgtS - mesh.scale.x) * a)
+    const ar = Math.min(1, .12 + ang * 7 + dist * 6)   // rotația, mai netezită: tremurul ei se vede cel mai mult la marginile etichetei
+    mesh.position.lerp(tgtP, a); mesh.quaternion.slerp(tgtQ, ar); mesh.scale.setScalar(mesh.scale.x + (tgtS - mesh.scale.x) * a)
   }
   let VW = 0, VH = 0, camTex = null, mesh = null, mat = null, found = false, started = false, shownAt = 0, ended = false, XRS = null, lastDetail = null
 

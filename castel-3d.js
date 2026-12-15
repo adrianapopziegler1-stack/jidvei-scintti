@@ -113,7 +113,7 @@
     if (uMode > 2.5) { gl_FragColor = vec4(col * vec3(1., .35, .35), .55); return; }
     if (uMode > 1.5) { gl_FragColor = vec4(camAt(gl_FragCoord.xy), 1.); return; }
     // marginile se topesc în eticheta reală, ca să nu se vadă niciun cadru
-    float e = smoothstep(0., .16, vu.x) * smoothstep(0., .16, 1. - vu.x) * smoothstep(0., .07, vu.y) * smoothstep(0., .13, 1. - vu.y);
+    float e = smoothstep(0., .16, vu.x) * smoothstep(0., .16, 1. - vu.x) * smoothstep(0., .13, 1. - vu.y) * (1. - smoothstep(.79, .86, lv.y));  // jos (Muscat Ottonel, Demidulce) rămâne eticheta reală
     gl_FragColor = vec4(col * g, uOp * e);
   }`
 
@@ -141,7 +141,8 @@
     if (!mesh || !poseInit) return
     const dist = mesh.position.distanceTo(tgtP) / Math.max(tgtS, 1e-3), ang = mesh.quaternion.angleTo(tgtQ)
     const a = Math.min(1, .3 + dist * 18 + ang * 12)
-    mesh.position.lerp(tgtP, a); mesh.quaternion.slerp(tgtQ, a); mesh.scale.setScalar(mesh.scale.x + (tgtS - mesh.scale.x) * a)
+    const ar = Math.min(1, .12 + ang * 7 + dist * 6)   // rotația, mai netezită: tremurul ei se vede cel mai mult la marginile etichetei
+    mesh.position.lerp(tgtP, a); mesh.quaternion.slerp(tgtQ, ar); mesh.scale.setScalar(mesh.scale.x + (tgtS - mesh.scale.x) * a)
   }
   let VW = 0, VH = 0, camTex = null, mesh = null, mat = null, found = false, started = false, shownAt = 0, ended = false, XRS = null, lastDetail = null
 
