@@ -189,10 +189,10 @@ export function runExperience(o) {
 export function fxMaterial(THREE, tex, extra = '') {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { map: { value: tex }, uOp: { value: 0 }, uSweep: { value: -1 }, uGlow: { value: 0 }, uT: { value: 0 }, uWave: { value: 0 }, uHue: { value: 0 }, uWarm: { value: 0 }, uBand: { value: 0 } },
+    uniforms: { map: { value: tex }, uOp: { value: 0 }, uSweep: { value: -1 }, uGlow: { value: 0 }, uT: { value: 0 }, uWave: { value: 0 }, uHue: { value: 0 }, uWarm: { value: 0 }, uBand: { value: 0 }, uRev: { value: 9 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-uniform sampler2D map; uniform float uOp, uSweep, uGlow, uT, uWave, uHue, uWarm, uBand; varying vec2 vUv;
+uniform sampler2D map; uniform float uOp, uSweep, uGlow, uT, uWave, uHue, uWarm, uBand, uRev; varying vec2 vUv;
 vec3 hue(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }
 void main(){
   vec2 uv = vUv;

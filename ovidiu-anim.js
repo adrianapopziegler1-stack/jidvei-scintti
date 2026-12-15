@@ -1,4 +1,4 @@
-import { fxMaterial, clamp, ease } from './ar-core.js?v=8'
+import { fxMaterial, clamp, ease } from './ar-core.js?v=10'
 
 // Lacrima lui Ovidiu: portretul se desprinde de pergament și se întoarce spre tine,
 // o lacrimă de vin rubiniu se formează în colțul ochiului, curge pe obraz și pătează pergamentul.
@@ -21,7 +21,12 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
   // portretul, ca strat separat
   const P = L.portrait
   const pivot = new THREE.Group(); pivot.position.set(P.c[0], P.c[1], .004); group.add(pivot)
-  const portrait = new THREE.Mesh(new THREE.PlaneGeometry(P.w, P.h), fxMaterial(THREE, await load('portrait.png')))
+  // cerneala portretului se redesenează de sus în jos, cu un front auriu
+  const INK = `float nz = fract(sin(dot(floor(vUv * 70.), vec2(12.9898, 78.233))) * 43758.5453);
+    float front = uRev - ((1. - vUv.y) * 1.05 + nz * .07);
+    c.a *= smoothstep(0., .015, front);
+    c.rgb += vec3(1., .72, .35) * (1. - smoothstep(0., .07, front)) * step(0., front) * 1.6;`
+  const portrait = new THREE.Mesh(new THREE.PlaneGeometry(P.w, P.h), fxMaterial(THREE, await load('portrait.png'), INK))
   portrait.renderOrder = 3; pivot.add(portrait)
 
   // lacrima pe obraz: canvas atașat portretului, ca să se miște odată cu el
@@ -33,23 +38,25 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
   tearM.position.z = .002; tearM.renderOrder = 4; pivot.add(tearM)
 
   // opțional: clipul cu buze sincronizate (doar liniile gravurii, cu mască), peste portret
-  // opțional: buzele sincronizate, ca secvență de cadre (atlas) — fără element video, deci fără blocaje pe iPhone
-  let lips = null
-  if (timing.lips) {
-    const Lp = timing.lips, [bx0, by0, bx1, by1] = Lp.box
-    const tl2 = new THREE.TextureLoader()
-    const ld = (u) => new Promise((res, rej) => tl2.load(u, (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; res(t) }, undefined, rej))
+  // buzele sincronizate pe voce: unul sau mai multe segmente de cadre (atlas), fără element video
+  const segs = []
+  const segCfg = timing.lips ? (Array.isArray(timing.lips) ? timing.lips : [timing.lips]) : []
+  const tl2 = new THREE.TextureLoader()
+  const ld = (u) => new Promise((res, rej) => tl2.load(u, (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; res(t) }, undefined, rej))
+  for (const Lp of segCfg) {
+    const [bx0, by0, bx1, by1] = Lp.box
     const [cTex, aTex] = await Promise.all([ld(Lp.color), ld(Lp.alpha)])
     cTex.colorSpace = THREE.SRGBColorSpace
+    const rows = Lp.rows || Lp.cols
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { cmap: { value: cTex }, amap: { value: aTex }, uOp: { value: 0 }, uF: { value: 0 }, uC: { value: Lp.cols } },
+      uniforms: { cmap: { value: cTex }, amap: { value: aTex }, uOp: { value: 0 }, uF: { value: 0 }, uC: { value: Lp.cols }, uR: { value: rows } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D cmap, amap; uniform float uOp, uF, uC; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D cmap, amap; uniform float uOp, uF, uC, uR; varying vec2 vUv;
         void main(){
           float col = mod(uF, uC), row = floor(uF / uC);
           vec2 inner = vUv * (1. - 2. / 256.) + 1. / 256.;
-          vec2 uv = vec2((col + inner.x) / uC, 1. - (row + 1. - inner.y) / uC);
+          vec2 uv = vec2((col + inner.x) / uC, 1. - (row + 1. - inner.y) / uR);
           vec3 c = texture2D(cmap, uv).rgb; float a = texture2D(amap, uv).r;
           gl_FragColor = vec4(c, a * uOp);
         }`,
@@ -58,8 +65,9 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat)
     m.position.set((bx0 + bx1) / 2 / L.W - .5, (L.H / 2 - (by0 + by1) / 2) / L.W, .0045); m.renderOrder = 3
     group.add(m)
-    lips = { mat, at: Lp.voiceAt, dur: Lp.dur, fps: Lp.fps, n: Lp.frames }
+    segs.push({ mat, at: Lp.voiceAt, fps: Lp.fps, n: Lp.frames, dur: Lp.frames / Lp.fps })
   }
+  const talking = segs.length > 0
 
   const path = L.tear.map(([x, y]) => [(x - px0) * ps, (y - py0) * ps])
   const seg = []; let total = 0
@@ -82,23 +90,33 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
     baseM.material.uniforms.uWarm.value = ease(clamp((t - .5) / 1.6))
     baseM.material.uniforms.uSweep.value = -0.4 + 2.2 * clamp((t - .6) / 2.2)
 
-    // portretul se desprinde și se întoarce ușor spre privitor
-    const up = ease(clamp((t - 1) / 1.6)) * (1 - ease(clamp((t - T.back) / 1.8)))
+    // 1) portretul dispare și se redesenează din cerneală, de sus în jos (0,6–4,4 s)
+    const fade = 1 - ease(clamp((t - .5) / .35))
+    portrait.material.uniforms.uRev.value = talking ? 9 : (t < .85 ? 9 : -0.12 + 1.35 * clamp((t - .9) / 3.4))
+    const inkOp = talking ? 1 : (t < .85 ? fade : 1)
+    // 2) apoi se desprinde de pergament și se întoarce spre privitor
+    const up = talking ? 0 : ease(clamp((t - 4.6) / 1.6)) * (1 - ease(clamp((t - T.back) / 1.8)))
     pivot.position.z = .004 + .09 * up
     pivot.rotation.y = up * (-.32 + .1 * Math.sin(t * .7))
     pivot.rotation.x = up * .06 * Math.sin(t * .5)
-    pivot.scale.setScalar(1 + .07 * up + .01 * up * Math.sin(t * 1.3))
+    pivot.scale.setScalar(1 + .12 * up + .015 * up * Math.sin(t * 1.3))
     portrait.material.uniforms.uGlow.value = .12 * up
+    portrait.material.uniforms.uOp.value = op * inkOp
 
     // buzele sincronizate pe voce: urmăresc timpul real al vocii, cu t ca rezervă
-    if (lips) {
+    if (talking) {
       const n = window.__xpNarr
       const vt = n && !n.paused && n.currentTime > 0 ? n.currentTime : t - 1.2
-      const lt = vt - lips.at
-      const lo = ease(clamp(lt / .3))
-      lips.mat.uniforms.uOp.value = op * lo
-      lips.mat.uniforms.uF.value = Math.max(0, Math.min(lips.n - 1, Math.floor(lt * lips.fps)))
-      portrait.material.uniforms.uOp.value = op * (1 - lo)
+      let shown = 0
+      segs.forEach((g, i) => {
+        const lt = vt - g.at, last = i === segs.length - 1
+        const on = lt >= 0 && (lt < g.dur + .08 || last)
+        const o2 = on ? (i === 0 ? ease(clamp(lt / .3)) : 1) : 0
+        g.mat.uniforms.uOp.value = op * o2
+        g.mat.uniforms.uF.value = Math.max(0, Math.min(g.n - 1, Math.floor(lt * g.fps)))
+        shown = Math.max(shown, o2)
+      })
+      portrait.material.uniforms.uOp.value = op * inkOp * (1 - shown)
     }
 
     // lacrima

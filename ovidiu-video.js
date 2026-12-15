@@ -1,4 +1,4 @@
-import { fxMaterial, clamp, ease } from './ar-core.js?v=8'
+import { fxMaterial, clamp, ease } from './ar-core.js?v=10'
 
 // Varianta cu clipul din Google Flow: clipul e întins exact peste zona etichetei pe care o acoperă
 // (Flow a mărit eticheta și a întins-o la 9:16; aici o readucem la proporțiile reale) și pornește din eticheta reală.

@@ -1,4 +1,4 @@
-import { fxMaterial, clamp, ease, bump } from './ar-core.js?v=8'
+import { fxMaterial, clamp, ease, bump } from './ar-core.js?v=10'
 
 // Iluziv: dungile încep să curgă ca apa, culorile își schimbă locul,
 // apoi literele ascunse I-L-U-Z-I-V se ridică din etichetă și strălucesc. La final, totul revine.

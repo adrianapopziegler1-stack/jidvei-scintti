@@ -61,9 +61,9 @@
 </div>
 
 <script type="module">
-import { runExperience } from './ar-core.js?v=8'
-import { buildOvidiu } from './ovidiu-anim.js?v=8'
-runExperience({ id: 'ovidiu', targets: 'ovidiu/targets.mind', build: (THREE) => buildOvidiu(THREE, 'ovidiu/', { form: 22.6, run: 24.2, chin: 28.2, land: 28.8, bloom: 31, back: 14.6, lips: { color: 'ovidiu/lips-color.jpg', alpha: 'ovidiu/lips-alpha.jpg', cols: 12, frames: 139, fps: 12.5, voiceAt: 16.4, dur: 11.12, box: [520, 230, 1240, 950] } }), audio: 'ovidiu/voice.mp3', cues: [0, 9.8, 16.65, 22.78], duration: 27.6, endDelay: 2200, lines: ["Mă numesc Publius Ovidius Naso. Roma îmi recita versurile, până când un împărat m-a trimis la capătul lumii, aici, la Tomis.", "Am scris despre iernile de pe malul Pontului, când vinul îngheța în vase și oamenii îl beau rupt în bucăți.", "N-am mai văzut Roma niciodată. Dorul meu a rămas aici, în pământul acesta.", "Acum s-a făcut vin. Gustă-l încet. E lacrima mea."], pitch: .8, rate: .86 })
+import { runExperience } from './ar-core.js?v=10'
+import { buildOvidiu } from './ovidiu-anim.js?v=10'
+runExperience({ id: 'ovidiu', targets: 'ovidiu/targets.mind', build: (THREE) => buildOvidiu(THREE, 'ovidiu/', { form: 22.6, run: 24.2, chin: 28.2, land: 28.8, bloom: 31, back: 14.6, lips: [{ color: 'ovidiu/intro-color.jpg', alpha: 'ovidiu/intro-alpha.jpg', cols: 15, rows: 14, frames: 204, fps: 12.5, voiceAt: 0, box: [520, 230, 1240, 950] }, { color: 'ovidiu/lips-color.jpg', alpha: 'ovidiu/lips-alpha.jpg', cols: 12, frames: 139, fps: 12.5, voiceAt: 16.4, box: [520, 230, 1240, 950] }] }), audio: 'ovidiu/voice.mp3', cues: [0, 9.8, 16.65, 22.78], duration: 27.6, endDelay: 2200, lines: ["Mă numesc Publius Ovidius Naso. Roma îmi recita versurile, până când un împărat m-a trimis la capătul lumii, aici, la Tomis.", "Am scris despre iernile de pe malul Pontului, când vinul îngheța în vase și oamenii îl beau rupt în bucăți.", "N-am mai văzut Roma niciodată. Dorul meu a rămas aici, în pământul acesta.", "Acum s-a făcut vin. Gustă-l încet. E lacrima mea."], pitch: .8, rate: .86 })
 </script>
 </body>
 </html>
