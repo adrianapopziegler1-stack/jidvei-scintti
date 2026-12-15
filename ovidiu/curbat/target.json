@@ -1,0 +1,31 @@
+{
+ "imagePath": "ovidiu/curbat/ovidiu_luminance.jpg",
+ "metadata": null,
+ "name": "ovidiu",
+ "type": "CYLINDER",
+ "properties": {
+  "left": 0,
+  "top": 0,
+  "width": 1024,
+  "height": 1365,
+  "isRotated": false,
+  "originalWidth": 1024,
+  "originalHeight": 1365,
+  "targetCircumferenceTop": 88,
+  "cylinderCircumferenceTop": 236,
+  "cylinderCircumferenceBottom": 236,
+  "cylinderSideLength": 117.3046875,
+  "arcAngle": 134.23728813559322,
+  "coniness": 0,
+  "inputMode": "ADVANCED",
+  "unit": "mm"
+ },
+ "resources": {
+  "originalImage": "ovidiu_original.jpg",
+  "croppedImage": "ovidiu_cropped.jpg",
+  "thumbnailImage": "ovidiu_thumbnail.jpg",
+  "luminanceImage": "ovidiu_luminance.jpg"
+ },
+ "created": 1797365448142,
+ "updated": 1797365448142
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lacrima lui Ovidiu — eticheta vie (sticlă)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>:root{ --bg:#1A120C;--ink:#F1E4C8;--mute:rgba(241,228,200,.6);--acc:#E6C79A;--acc2:#E08A8F;--onacc:#2A1A10;--line:rgba(230,199,154,.4);--card:rgba(32,22,15,.94);--display:"Cormorant Garamond",Georgia,serif;--sans:Inter }
+#cv{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+#dbg{position:fixed;top:8px;left:8px;z-index:20;font:11px/1.3 monospace;color:#0f0;background:rgba(0,0,0,.6);padding:4px 6px;border-radius:4px;white-space:pre;pointer-events:none}
+</style>
+<link rel="stylesheet" href="xp.css?v=12">
+<script src="track.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script async crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@8thwall/engine@0.1.1-alpha.1/dist/xr.js" data-preload-chunks="slam"></script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section class="screen" id="gate">
+  <div class="kick">MURFATLAR · VINUL</div>
+  <div class="mark"><span style="font-family:Cinzel,serif;font-size:.72em;letter-spacing:.04em">Lacrima lui Ovidiu</span></div>
+  <div class="rule"></div>
+  <p style="max-width:300px">Conținut pentru persoane cu vârsta de peste 18 ani. Ai împlinit 18 ani?</p>
+  <div class="row"><button class="cta" id="yes">Da, am peste 18 ani</button><a class="ghost" href="https://www.google.com">Nu</a></div>
+</section>
+
+<section class="screen hidden" id="start">
+  <div class="kick">MURFATLAR · VINUL</div>
+  <div class="mark"><span style="font-family:Cinzel,serif;font-size:.72em;letter-spacing:.04em">Lacrima lui Ovidiu</span></div>
+  <div class="sub">Exilatul de la Tomis</div>
+  <div class="rule"></div>
+  <p style="max-width:320px">Ține sticla în fața camerei, apoi atinge ecranul: Ovidiu îți va vorbi.</p>
+  <div class="row" style="flex-direction:column;align-items:center">
+    <button class="cta" id="scan">Scanează sticla</button>
+  </div>
+  <p class="note" id="scanNote">Funcționează pe sticla reală, nu pe o poză de pe ecran. Pornește sunetul.</p>
+</section>
+
+<section class="screen hidden" id="scanning"><div class="frame"></div><p>Caut eticheta…</p></section>
+
+<button id="tap" class="hidden">▶ Atinge ca să-l asculți</button>
+
+<div id="hud" class="hidden">
+  <p id="cap"></p>
+  <div id="who">PUBLIUS OVIDIUS NASO</div>
+  <div class="ctl"><button id="mute">Sunet: pornit</button><button id="replay">Reia</button></div>
+</div>
+
+<div id="end" class="hidden">
+  <h2>Lacrima lui Ovidiu 5</h2>
+  <dl><dt>Stil</dt><dd>vin licoros, roșu</dd><dt>Maturare</dt><dd>păstrat și înnobilat în butoaie de stejar</dd><dt>Tărie</dt><dd>16% vol.</dd><dt>Volum</dt><dd>750 ml</dd><dt>Distincție</dt><dd>argint, The Global Fortified Masters 2025</dd></dl>
+  <div class="row" style="justify-content:flex-start">
+    <a class="cta" href="https://www.murfatlar-vinul.ro" target="_blank" rel="noopener">Vezi vinul</a>
+    <button class="ghost" id="again">Reia</button>
+  </div>
+  <p class="legal">Numele „Lacrima lui Ovidiu” apare încă din 1914–1915, la primul spumant dobrogean. Ovidiu a fost exilat la Tomis (azi Constanța) de împăratul Augustus. Prototip neoficial, realizat pentru prezentare. Consumă alcool cu moderație. Realizat cu 8th Wall (open source).</p>
+</div>
+
+<script src="ovidiu-3d.js?v=1"></script>
+</body>
+</html>
