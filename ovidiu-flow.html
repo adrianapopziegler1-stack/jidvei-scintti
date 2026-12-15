@@ -44,6 +44,8 @@
 
 <section class="screen hidden" id="scanning"><div class="frame"></div><p>Caut eticheta…</p></section>
 
+<button id="tap" class="hidden">▶ Atinge ca să-l asculți</button>
+
 <div id="hud" class="hidden">
   <p id="cap"></p>
   <div id="who">PUBLIUS OVIDIUS NASO</div>
@@ -61,8 +63,8 @@
 </div>
 
 <script type="module">
-import { runExperience } from './ar-core.js?v=10'
-import { buildOvidiuVideo } from './ovidiu-video.js?v=10'
+import { runExperience } from './ar-core.js?v=11'
+import { buildOvidiuVideo } from './ovidiu-video.js?v=11'
 runExperience({ id: 'ovidiu-flow', targets: 'ovidiu/targets.mind', build: (THREE) => buildOvidiuVideo(THREE, 'ovidiu/', { startAt: 23.4 }), audio: 'ovidiu/voice.mp3', cues: [0, 9.8, 16.65, 22.78], duration: 27.6, endDelay: 2200, lines: ["Mă numesc Publius Ovidius Naso. Roma îmi recita versurile, până când un împărat m-a trimis la capătul lumii, aici, la Tomis.", "Am scris despre iernile de pe malul Pontului, când vinul îngheța în vase și oamenii îl beau rupt în bucăți.", "N-am mai văzut Roma niciodată. Dorul meu a rămas aici, în pământul acesta.", "Acum s-a făcut vin. Gustă-l încet. E lacrima mea."], pitch: .8, rate: .86 })
 </script>
 </body>

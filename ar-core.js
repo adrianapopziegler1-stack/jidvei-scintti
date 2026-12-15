@@ -104,7 +104,19 @@ export function runExperience(o) {
       setTimeout(() => { clearInterval(capTimer); finish() }, (o.duration || 30) * 1000 + (o.endDelay ?? 600))
     }
   }
+  let S = null // scena curentă (pentru modul cu atingere)
+  function showTap() { const b = $('tap'); if (!b) return; b.classList.remove('hidden') }
+  function tapStart() {
+    const b = $('tap'); if (b) b.classList.add('hidden')
+    $('hud').classList.remove('hidden'); finished = false; $('end').classList.add('hidden')
+    if (!started) { started = true; track('story_start') }
+    S.setMuted(muted)
+    S.start().catch(() => {})
+    S.onEnded(() => setTimeout(finish, o.endDelay ?? 600))
+    captions(() => S.time())
+  }
   function begin() {
+    if (S && S.tap) { showTap(); return }
     if (started) return
     started = true; track('story_start')
     $('hud').classList.remove('hidden')
@@ -116,10 +128,11 @@ export function runExperience(o) {
     setTimeout(() => { $('end').classList.remove('hidden'); $('cap').style.opacity = 0 }, 900)
   }
 
-  $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sunet: oprit' : 'Sunet: pornit'; if (o.audio) { if (WA.gain) WA.gain.gain.value = muted ? 0 : 1 } else if (started && !finished) say(lineIdx) }
-  $('replay').onclick = () => { finished = false; $('end').classList.add('hidden'); t0 = performance.now(); if (o.audio) { try { if (WA.src) { WA.src.onended = null; WA.src.stop() } } catch {} ; WA.playing = false; setTimeout(playTrack, o.voiceDelay ?? 1200) } else say(0) }
+  $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sunet: oprit' : 'Sunet: pornit'; if (S && S.tap) S.setMuted(muted); else if (o.audio) { if (WA.gain) WA.gain.gain.value = muted ? 0 : 1 } else if (started && !finished) say(lineIdx) }
+  $('replay').onclick = () => { if (S && S.tap) { tapStart(); return } finished = false; $('end').classList.add('hidden'); t0 = performance.now(); if (o.audio) { try { if (WA.src) { WA.src.onended = null; WA.src.stop() } } catch {} ; WA.playing = false; setTimeout(playTrack, o.voiceDelay ?? 1200) } else say(0) }
   $('share').onclick = async () => { track('share'); try { await navigator.clipboard.writeText(location.href.split('#')[0]); $('share').textContent = 'Link copiat ✓' } catch {} }
   if ($('shop')) $('shop').onclick = () => track('shop')
+  if ($('tap')) $('tap').onclick = () => tapStart()
 
   // poarta 18+
   let ok = false; try { ok = sessionStorage.getItem('xp-18') === '1' } catch {}
@@ -130,6 +143,7 @@ export function runExperience(o) {
   async function loadScene() {
     const THREE = await import('three')
     const scene3 = await o.build(THREE)
+    S = scene3
     return { THREE, s: scene3 }
   }
 
@@ -171,8 +185,10 @@ export function runExperience(o) {
       anchor.onTargetFound = () => {
         $('scanning').classList.add('hidden')
         if (t0 === null) { t0 = performance.now(); track('scan'); begin() }
+        else if (s.tap && !s.playing() && !finished) showTap()
       }
       await mind.start()
+      if (s.attachCamera) s.attachCamera(mind)
       mind.renderer.setAnimationLoop(() => {
         if (t0 !== null) s.update((performance.now() - t0) / 1000)
         mind.renderer.render(mind.scene, mind.camera)
