@@ -1,4 +1,4 @@
-import { fxMaterial, clamp, ease } from './ar-core.js?v=7'
+import { fxMaterial, clamp, ease } from './ar-core.js?v=8'
 
 // Lacrima lui Ovidiu: portretul se desprinde de pergament și se întoarce spre tine,
 // o lacrimă de vin rubiniu se formează în colțul ochiului, curge pe obraz și pătează pergamentul.
@@ -33,26 +33,32 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
   tearM.position.z = .002; tearM.renderOrder = 4; pivot.add(tearM)
 
   // opțional: clipul cu buze sincronizate (doar liniile gravurii, cu mască), peste portret
+  // opțional: buzele sincronizate, ca secvență de cadre (atlas) — fără element video, deci fără blocaje pe iPhone
   let lips = null
   if (timing.lips) {
     const Lp = timing.lips, [bx0, by0, bx1, by1] = Lp.box
-    let v = window.__xpVideos?.[Lp.src]
-    if (!v) {
-      v = document.createElement('video')
-      Object.assign(v, { src: Lp.src, muted: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' })
-      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); try { v.load() } catch {}
-    }
-    const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace
+    const tl2 = new THREE.TextureLoader()
+    const ld = (u) => new Promise((res, rej) => tl2.load(u, (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; res(t) }, undefined, rej))
+    const [cTex, aTex] = await Promise.all([ld(Lp.color), ld(Lp.alpha)])
+    cTex.colorSpace = THREE.SRGBColorSpace
     const mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { map: { value: vt }, uOp: { value: 0 } },
+      transparent: true, depthWrite: false,
+      uniforms: { cmap: { value: cTex }, amap: { value: aTex }, uOp: { value: 0 }, uF: { value: 0 }, uC: { value: Lp.cols } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D map; uniform float uOp; varying vec2 vUv; void main(){ vec3 c = texture2D(map, vec2(vUv.x * .5, vUv.y)).rgb; float a = texture2D(map, vec2(.5 + vUv.x * .5, vUv.y)).r; gl_FragColor = vec4(c, a * uOp); }',
+      fragmentShader: `uniform sampler2D cmap, amap; uniform float uOp, uF, uC; varying vec2 vUv;
+        void main(){
+          float col = mod(uF, uC), row = floor(uF / uC);
+          vec2 inner = vUv * (1. - 2. / 256.) + 1. / 256.;
+          vec2 uv = vec2((col + inner.x) / uC, 1. - (row + 1. - inner.y) / uC);
+          vec3 c = texture2D(cmap, uv).rgb; float a = texture2D(amap, uv).r;
+          gl_FragColor = vec4(c, a * uOp);
+        }`,
     })
     const w = (bx1 - bx0) / L.W, h = (by1 - by0) / L.W
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat)
     m.position.set((bx0 + bx1) / 2 / L.W - .5, (L.H / 2 - (by0 + by1) / 2) / L.W, .0045); m.renderOrder = 3
     group.add(m)
-    lips = { v, mat, at: Lp.voiceAt, dur: Lp.dur }
+    lips = { mat, at: Lp.voiceAt, dur: Lp.dur, fps: Lp.fps, n: Lp.frames }
   }
 
   const path = L.tear.map(([x, y]) => [(x - px0) * ps, (y - py0) * ps])
@@ -89,14 +95,10 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
       const n = window.__xpNarr
       const vt = n && !n.paused && n.currentTime > 0 ? n.currentTime : t - 1.2
       const lt = vt - lips.at
-      const ready = lips.v.readyState >= 2 && (lt >= lips.dur || (!lips.v.paused && Math.abs(lips.v.currentTime - lt) < .4))
-      const lo = ready ? ease(clamp(lt / .3)) : 0
+      const lo = ease(clamp(lt / .3))
       lips.mat.uniforms.uOp.value = op * lo
+      lips.mat.uniforms.uF.value = Math.max(0, Math.min(lips.n - 1, Math.floor(lt * lips.fps)))
       portrait.material.uniforms.uOp.value = op * (1 - lo)
-      if (lt >= 0 && lt < lips.dur) {
-        if (lips.v.paused) lips.v.play().catch(() => {})
-        if (Math.abs(lips.v.currentTime - lt) > .2) lips.v.currentTime = lt
-      } else if (lt >= lips.dur && !lips.v.paused) { lips.v.pause(); lips.v.currentTime = lips.dur - .05 }
     }
 
     // lacrima

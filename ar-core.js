@@ -42,7 +42,6 @@ export function runExperience(o) {
   const unlock = () => {
     primeVideos()
     if (o.audio) {
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
       try {
         WA.ctx = WA.ctx || new (window.AudioContext || window.webkitAudioContext)()
         WA.ctx.resume()
