@@ -112,8 +112,8 @@
     }
     if (uMode > 2.5) { gl_FragColor = vec4(col * vec3(1., .35, .35), .55); return; }
     if (uMode > 1.5) { gl_FragColor = vec4(camAt(gl_FragCoord.xy), 1.); return; }
-    // marginile curbate se estompează puțin, ca hârtia lipită pe sticlă
-    float e = smoothstep(0., .012, vUv.x) * smoothstep(0., .012, 1. - vUv.x) * smoothstep(0., .01, vUv.y) * smoothstep(0., .01, 1. - vUv.y);
+    // marginile se topesc în eticheta reală, ca să nu se vadă niciun cadru
+    float e = smoothstep(0., .16, vu.x) * smoothstep(0., .16, 1. - vu.x) * smoothstep(0., .07, vu.y) * smoothstep(0., .13, 1. - vu.y);
     gl_FragColor = vec4(col * g, uOp * e);
   }`
 
