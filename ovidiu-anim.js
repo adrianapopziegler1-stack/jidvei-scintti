@@ -1,4 +1,4 @@
-import { fxMaterial, clamp, ease } from './ar-core.js?v=6'
+import { fxMaterial, clamp, ease } from './ar-core.js?v=7'
 
 // Lacrima lui Ovidiu: portretul se desprinde de pergament și se întoarce spre tine,
 // o lacrimă de vin rubiniu se formează în colțul ochiului, curge pe obraz și pătează pergamentul.
@@ -89,14 +89,14 @@ export async function buildOvidiu(THREE, base = 'ovidiu/', timing = {}) {
       const n = window.__xpNarr
       const vt = n && !n.paused && n.currentTime > 0 ? n.currentTime : t - 1.2
       const lt = vt - lips.at
-      const ready = lips.v.readyState >= 2 && (!lips.v.paused || lt >= lips.dur)
+      const ready = lips.v.readyState >= 2 && (lt >= lips.dur || (!lips.v.paused && Math.abs(lips.v.currentTime - lt) < .4))
       const lo = ready ? ease(clamp(lt / .3)) : 0
       lips.mat.uniforms.uOp.value = op * lo
       portrait.material.uniforms.uOp.value = op * (1 - lo)
       if (lt >= 0 && lt < lips.dur) {
         if (lips.v.paused) lips.v.play().catch(() => {})
         if (Math.abs(lips.v.currentTime - lt) > .2) lips.v.currentTime = lt
-      } else if (lt < 0 && !lips.v.paused) { lips.v.pause(); lips.v.currentTime = 0 }
+      } else if (lt >= lips.dur && !lips.v.paused) { lips.v.pause(); lips.v.currentTime = lips.dur - .05 }
     }
 
     // lacrima
