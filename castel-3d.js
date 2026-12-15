@@ -50,10 +50,14 @@
   let muted = false
 
   const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
+  // Eticheta reală NU se redesenează: baza fiecărui pixel e chiar imaginea camerei.
+  // Peste ea se adaugă doar efectele (ceață, apă, păsări, lumină, aur), deci scrisul și sigiliul nu pot tremura.
   const FRAG = `
-  uniform sampler2D lab, ref, masks, cam; uniform vec4 uCrop; uniform vec2 uRes; uniform float uOp, uPlay, uHasCam, uMode, uFlip, uT, uMist, uWater, uBirds, uSheen, uWarm;
+  uniform sampler2D masks, cam, craw; uniform vec4 uCrop, uVP; uniform vec2 uRes;
+  uniform float uOp, uHasCam, uMode, uFlip, uCamFlip, uT, uMist, uWater, uBirds, uSheen, uWarm;
   varying vec2 vUv;
-  vec3 camAt(vec2 px){ return texture2D(cam, px / uRes).rgb; }
+  vec3 raw(vec2 px){ vec2 t = (px - uVP.xy) / uVP.zw; if (uCamFlip > .5) t.y = 1. - t.y; return texture2D(craw, t).rgb; }
+  vec3 lowc(vec2 px){ return texture2D(cam, px / uRes).rgb; }
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
@@ -63,22 +67,30 @@
     return min(seg(q, vec2(0.), vec2(-1., -.35 - w)), seg(q, vec2(0.), vec2(1., -.35 - w))) * s; }
   void main(){
     vec2 vu = vec2(uFlip > .5 ? 1. - vUv.x : vUv.x, vUv.y);
-    vec2 uv = vec2(uCrop.x + vu.x * uCrop.y, uCrop.z + vu.y * uCrop.w);   // uv.y = 1 sus
-    vec2 lv = vec2(uv.x, 1. - uv.y);                                        // coordonate etichetă, de sus
-    vec2 P = lv * vec2(1024., 1332.);                                       // în pixeli de etichetă
-    vec4 M = texture2D(masks, uv);                                          // r ceață, g apă, b aur
-    // apa: unduire și sclipiri pe lac
+    vec2 uv = vec2(uCrop.x + vu.x * uCrop.y, uCrop.z + vu.y * uCrop.w);
+    vec2 lv = vec2(uv.x, 1. - uv.y);
+    vec2 P = lv * vec2(1024., 1332.);
+    vec4 M = texture2D(masks, uv);
+    if (uMode > 2.5) { gl_FragColor = vec4(vec3(1., .2, .2), .45); return; }
+    if (uHasCam < .5) { gl_FragColor = vec4(0.); return; }
+    // din coordonatele etichetei în pixeli de ecran (pentru unduirea apei)
+    vec2 ux = dFdx(vUv), uy = dFdy(vUv);
+    float det = ux.x * uy.y - uy.x * ux.y;
     float dy = (sin(P.x * .055 + uT * 2.1) * 1.3 + sin(P.x * .12 - uT * 3.3) * .7) * M.g * uWater;
-    vec3 col = texture2D(lab, uv + vec2(0., dy / 1332.)).rgb;
-    col += vec3(.16) * M.g * uWater * pow(max(0., sin(P.x * .045 + P.y * .35 - uT * 3.6)), 24.);
-    // ceața: se ridică și trece încet peste deal și lac
+    vec2 du = vec2(0., -dy / 1332. / uCrop.w);
+    vec2 off = abs(det) > 1e-12 ? vec2(uy.y * du.x - uy.x * du.y, -ux.y * du.x + ux.x * du.y) / det : vec2(0.);
+    off = clamp(off, vec2(-6.), vec2(6.));
+    vec3 base = raw(gl_FragCoord.xy);
+    vec3 col = raw(gl_FragCoord.xy + off);
+    vec3 paper = lowc(gl_FragCoord.xy);
+    float pl = max(dot(paper, vec3(.333)), .02), bl = dot(base, vec3(.333));
+    float light = smoothstep(.5, .85, bl / pl);              // 1 pe hârtie și pe desenul deschis, 0 pe literele tipărite
+    col += paper * .2 * M.g * uWater * pow(max(0., sin(P.x * .045 + P.y * .35 - uT * 3.6)), 24.) * light;
     float n = fbm(P * .0042 + vec2(uT * .09, -uT * .02)) * .65 + fbm(P * .011 - vec2(uT * .05, 0.)) * .35;
-    float mist = smoothstep(.42, .78, n) * M.r * uMist;
-    col = mix(col, vec3(.965, .96, .945), mist * .78);
-    // lumina caldă a dimineții pe castel
+    float mist = smoothstep(.42, .78, n) * M.r * uMist * light;
+    col = mix(col, paper * 1.07, mist * .8);
     float dc = length((P - vec2(835., 285.)) / vec2(230., 190.));
-    col *= 1. + uWarm * exp(-dc * dc) * vec3(.10, .045, -.06) * (M.r + .35);
-    // păsările: un stol mic trece prin dreptul castelului
+    col *= 1. + uWarm * exp(-dc * dc) * vec3(.12, .055, -.07) * (M.r + .35);
     if (uBirds > 0. && uBirds < 1.) {
       float ink = 0.;
       for (int i = 0; i < 5; i++) {
@@ -87,34 +99,13 @@
         float d = bird(P, c, 21. - fi * 1.8, sin(uT * 11. + fi * 1.7));
         ink = max(ink, 1. - smoothstep(.9, 2.2, d));
       }
-      col = mix(col, vec3(.33, .32, .31), ink * .75 * (1. - M.b));
+      col = mix(col, paper * .36, ink * .8 * (1. - clamp(M.b * 3., 0., 1.)));
     }
-    // aurul: o sclipire care trece peste JIDVEI și peste sigiliul CJ
+    float gold = clamp((base.r - base.b) / max(bl, .05) * 3. - .25, 0., 1.);   // auriul adevărat din cameră
     float sw = (lv.x * .9 + lv.y) - mix(.2, 1.9, uSheen);
-    col += vec3(1., .82, .45) * exp(-sw * sw / .0016) * M.b * step(.001, uSheen) * step(uSheen, .999) * .9;
-    vec3 g = vec3(1.);
-    if (uHasCam > .5) {
-      // aceleași 9 puncte de pe etichetă, căutate și în cameră și în eticheta de referință
-      vec2 ux = dFdx(vUv), uy = dFdy(vUv);
-      float det = ux.x * uy.y - uy.x * ux.y;
-      vec3 s = vec3(0.), r = vec3(0.);
-      for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
-        vec2 du = vec2(float(i) * .07, float(j) * .055);
-        vec2 p = abs(det) > 1e-12 ? vec2(uy.y * du.x - uy.x * du.y, -ux.y * du.x + ux.x * du.y) / det : vec2(0.);
-        s += camAt(gl_FragCoord.xy + p);
-        vec2 ru = uv + vec2((uFlip > .5 ? -du.x : du.x) * uCrop.y, du.y * uCrop.w);
-        r += texture2D(ref, clamp(ru, .002, .998)).rgb;
-      }
-      s /= 9.; r /= 9.;
-      float gl = dot(s, vec3(.333)) / max(dot(r, vec3(.333)), .04);
-      vec3 tint = (s / max(dot(s, vec3(.333)), .02)) / (r / max(dot(r, vec3(.333)), .02));
-      g = clamp(gl, .3, 1.8) * clamp(tint, vec3(.75), vec3(1.3));
-    }
-    if (uMode > 2.5) { gl_FragColor = vec4(col * vec3(1., .35, .35), .55); return; }
-    if (uMode > 1.5) { gl_FragColor = vec4(camAt(gl_FragCoord.xy), 1.); return; }
-    // marginile se topesc în eticheta reală, ca să nu se vadă niciun cadru
-    float e = smoothstep(0., .16, vu.x) * smoothstep(0., .16, 1. - vu.x) * smoothstep(0., .13, 1. - vu.y) * (1. - smoothstep(.79, .86, lv.y));  // jos (Muscat Ottonel, Demidulce) rămâne eticheta reală
-    gl_FragColor = vec4(col * g, uOp * e);
+    col += vec3(1., .82, .45) * pl * exp(-sw * sw / .0016) * clamp(M.b * 3., 0., 1.) * gold * step(.001, uSheen) * step(uSheen, .999) * 1.1;
+    float e = smoothstep(0., .1, vu.x) * smoothstep(0., .1, 1. - vu.x) * smoothstep(0., .06, 1. - vu.y) * (1. - smoothstep(.8, .86, lv.y));
+    gl_FragColor = vec4(col, uOp * e);
   }`
 
   // camera, micșorată și estompată (doar lumina, fără detalii) — o textură mică, pe ecran
@@ -151,13 +142,13 @@
   }
 
   async function buildMaterial() {
-    const [lab, ref, masks, T] = await Promise.all([loadTex(BASE + 'label.jpg'), loadTex(BASE + 'ref.jpg'), loadTex(BASE + 'masks.png'), fetch(BASE + 'target.json?v=1').then((r) => r.json())])
+    const [masks, T] = await Promise.all([loadTex(BASE + 'masks.png'), fetch(BASE + 'target.json?v=1').then((r) => r.json())])
     const p = T.properties
     mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.FrontSide,
       extensions: { derivatives: true },
       uniforms: {
-        lab: { value: lab }, ref: { value: ref }, masks: { value: masks }, cam: { value: null },
+        masks: { value: masks }, cam: { value: null }, craw: { value: null }, uVP: { value: new THREE.Vector4(0, 0, 1, 1) }, uCamFlip: { value: Q.has('cf') ? +Q.get('cf') : 1 },
         uCrop: { value: new THREE.Vector4(p.left / p.originalWidth, p.width / p.originalWidth, 1 - (p.top + p.height) / p.originalHeight, p.height / p.originalHeight) },
         uRes: { value: new THREE.Vector2(1, 1) }, uOp: { value: 0 }, uPlay: { value: 0 }, uHasCam: { value: 0 },
         uMode: { value: MODE }, uFlip: { value: +(Q.get('flip') || 0) },
@@ -242,7 +233,7 @@
         const pr = renderer.properties.get(camTex); pr.__webglTexture = raw; pr.__webglInit = true
         const vp = XR8.GlTextureRenderer.fillTextureViewport(VW, VH, s.x, s.y)
         const u = low.p1.m.uniforms
-        u.uVP.value.set(vp.offsetX, vp.offsetY, vp.width, vp.height); u.uRes.value.copy(s); u.uStep.value.set(s.x / 64 / 4, s.y / 128 / 4)
+        u.uVP.value.set(vp.offsetX, vp.offsetY, vp.width, vp.height); u.uRes.value.copy(s); mat.uniforms.craw.value = camTex; mat.uniforms.uVP.value.copy(u.uVP.value); u.uStep.value.set(s.x / 64 / 4, s.y / 128 / 4)
         const prev = renderer.getRenderTarget(), ac = renderer.autoClear
         renderer.autoClear = false
         renderer.setRenderTarget(low.rt1); renderer.render(low.p1.sc, low.cam2)
