@@ -77,7 +77,7 @@
     // din coordonatele etichetei în pixeli de ecran (pentru unduirea apei)
     vec2 ux = dFdx(vUv), uy = dFdy(vUv);
     float det = ux.x * uy.y - uy.x * ux.y;
-    float dy = (sin(P.x * .055 + uT * 2.1) * 1.3 + sin(P.x * .12 - uT * 3.3) * .7) * M.g * uWater;
+    float dy = (sin(P.x * .055 + uT * 2.1) * 2.1 + sin(P.x * .12 - uT * 3.3) * 1.1) * M.g * uWater;
     vec2 du = vec2(0., -dy / 1332. / uCrop.w);
     vec2 off = abs(det) > 1e-12 ? vec2(uy.y * du.x - uy.x * du.y, -ux.y * du.x + ux.x * du.y) / det : vec2(0.);
     vec3 base = raw(gl_FragCoord.xy);
@@ -85,28 +85,28 @@
     float pl = max(dot(paper, vec3(.333)), .02), bl = dot(base, vec3(.333));
     // apa se unduiește doar pe desenul deschis, niciodată pe marginea unei litere
     vec3 bmin = min(min(raw(gl_FragCoord.xy + vec2(5., 0.)), raw(gl_FragCoord.xy - vec2(5., 0.))), min(raw(gl_FragCoord.xy + vec2(0., 5.)), raw(gl_FragCoord.xy - vec2(0., 5.))));
-    off = clamp(off, vec2(-5.), vec2(5.)) * smoothstep(.62, .85, min(bl, dot(bmin, vec3(.333))) / pl);
+    off = clamp(off, vec2(-7.), vec2(7.)) * smoothstep(.62, .85, min(bl, dot(bmin, vec3(.333))) / pl);
     vec3 col = raw(gl_FragCoord.xy + off);
     float light = smoothstep(.5, .85, bl / pl);              // 1 pe hârtie și pe desenul deschis, 0 pe literele tipărite
-    col += paper * .2 * M.g * uWater * pow(max(0., sin(P.x * .045 + P.y * .35 - uT * 3.6)), 24.) * light;
+    col += paper * .32 * M.g * uWater * pow(max(0., sin(P.x * .045 + P.y * .35 - uT * 3.6)), 24.) * light;
     float n = fbm(P * .0042 + vec2(uT * .09, -uT * .02)) * .65 + fbm(P * .011 - vec2(uT * .05, 0.)) * .35;
-    float mist = smoothstep(.42, .78, n) * M.r * uMist * light;
-    col = mix(col, paper * 1.07, mist * .8);
+    float mist = smoothstep(.36, .72, n) * M.r * uMist * light;
+    col = mix(col, paper * 1.08, mist * .95);
     float dc = length((P - vec2(835., 285.)) / vec2(230., 190.));
-    col *= 1. + uWarm * exp(-dc * dc) * vec3(.12, .055, -.07) * (M.r + .35);
+    col *= 1. + uWarm * exp(-dc * dc) * vec3(.2, .09, -.11) * (M.r + .35);
     if (uBirds > 0. && uBirds < 1.) {
       float ink = 0.;
       for (int i = 0; i < 5; i++) {
         float fi = float(i);
         vec2 c = vec2(mix(-60., 1100., uBirds) - fi * 55. + sin(fi * 2.3) * 25., 140. + fi * 22. + sin(uBirds * 9. + fi) * 12. - uBirds * 40.);
-        float d = bird(P, c, 21. - fi * 1.8, sin(uT * 11. + fi * 1.7));
-        ink = max(ink, 1. - smoothstep(.9, 2.2, d));
+        float d = bird(P, c, 28. - fi * 2.2, sin(uT * 11. + fi * 1.7));
+        ink = max(ink, 1. - smoothstep(1.2, 2.8, d));
       }
-      col = mix(col, paper * .36, ink * .8 * (1. - clamp(M.b * 3., 0., 1.)));
+      col = mix(col, paper * .3, ink * .9 * (1. - clamp(M.b * 3., 0., 1.)));
     }
     float gold = clamp((base.r - base.b) / max(bl, .05) * 3. - .25, 0., 1.);   // auriul adevărat din cameră
     float sw = (lv.x * .9 + lv.y) - mix(.2, 1.9, uSheen);
-    col += vec3(1., .82, .45) * pl * exp(-sw * sw / .0016) * clamp(M.b * 3., 0., 1.) * gold * step(.001, uSheen) * step(uSheen, .999) * 1.1;
+    col += vec3(1., .82, .45) * pl * exp(-sw * sw / .0028) * clamp(M.b * 3., 0., 1.) * gold * step(.001, uSheen) * step(uSheen, .999) * 1.7;
     float e = smoothstep(0., .1, vu.x) * smoothstep(0., .1, 1. - vu.x) * smoothstep(0., .06, 1. - vu.y) * (1. - smoothstep(.8, .86, lv.y));
     gl_FragColor = vec4(col, uOp * e);
   }`
