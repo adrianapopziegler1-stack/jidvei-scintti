@@ -200,9 +200,17 @@
   $('mute').onclick = () => { muted = !muted; if (master && actx) master.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, .05); $('mute').textContent = 'Sunet: ' + (muted ? 'oprit' : 'pornit') }
 
   // pânza AR pe tot ecranul, la rezoluția reală
+  // camera întreagă, fără zoom: pânza are proporția camerei (nu e tăiată ca să umple ecranul)
   const fitCanvas = () => {
     const c = $('cv'), d = Math.min(window.devicePixelRatio || 1, 2)
-    c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d)
+    let w = innerWidth, h = innerHeight
+    if (!Q.has('full')) {   // camerele web dau de obicei 4:3; fixăm cadrul înainte de pornire (motorul nu acceptă redimensionarea din mers)
+      const ar = innerHeight >= innerWidth ? 4 / 3 : 3 / 4
+      if (w * ar < h) h = Math.round(w * ar)
+    }
+    c.style.width = w + 'px'; c.style.height = h + 'px'
+    c.style.top = Math.max(0, Math.round((innerHeight - h) / 2 - 40)) + 'px'
+    if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d) }
   }
   addEventListener('resize', fitCanvas)
   let ready = false
@@ -258,13 +266,15 @@
       dbg({ found, started, t: clock().toFixed(2), res: s.x + 'x' + s.y, scale: lastDetail ? lastDetail.scale.toFixed(3) : '-' })
     },
     listeners: [].concat([
-      { event: 'reality.imagefound', process: ({ detail }) => { if (!ready) return; found = true; lastDetail = detail; placeMesh(detail); $('scanning').classList.add('hidden'); if (!started || ended) showTap(true); track('found') } },
-      { event: 'reality.imageupdated', process: ({ detail }) => { if (!ready) return; if (!found) { found = true; $('scanning').classList.add('hidden'); if (!started || ended) showTap(true) } lastDetail = detail; placeMesh(detail) } },
-      { event: 'reality.imagelost', process: () => { found = false; poseInit = false; if (!started || ended) showTap(false) } },
+      { event: 'reality.imagefound', process: ({ detail }) => { if (!ready) return; found = true; lastDetail = detail; placeMesh(detail); $('scanning').classList.add('hidden'); if (!started) setTimeout(() => { if (found && !started) play() }, 500); else if (ended) showTap(true); track('found') } },
+      { event: 'reality.imageupdated', process: ({ detail }) => { if (!ready) return; if (!found) { found = true; $('scanning').classList.add('hidden'); if (!started) setTimeout(() => { if (found && !started) play() }, 500); else if (ended) showTap(true) } lastDetail = detail; placeMesh(detail) } },
+      { event: 'reality.imagelost', process: () => { found = false; poseInit = false; showTap(false) } },
     ]).map((l) => ({ event: l.event, process: (e) => { try { l.process(e) } catch (err) { console.error('[castel]', l.event, err && err.stack || err) } } })),
   }
 
   async function startAR() {
+    // sunetul se deblochează la această atingere, ca animația să pornească singură când apare sticla
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); actx.resume() } catch {}
     $('scan').disabled = true; $('scan').textContent = 'Se pornește camera…'
     const go = () => {
       const tgt = fetch(BASE + 'target.json?v=1').then((r) => r.json())

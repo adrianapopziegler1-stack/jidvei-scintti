@@ -150,9 +150,17 @@
   $('mute').onclick = () => { video.muted = !video.muted; $('mute').textContent = 'Sunet: ' + (video.muted ? 'oprit' : 'pornit') }
 
   // pânza AR pe tot ecranul, la rezoluția reală
+  // camera întreagă, fără zoom: pânza are proporția camerei (nu e tăiată ca să umple ecranul)
   const fitCanvas = () => {
     const c = $('cv'), d = Math.min(window.devicePixelRatio || 1, 2)
-    c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d)
+    let w = innerWidth, h = innerHeight
+    if (!Q.has('full')) {   // camerele web dau de obicei 4:3; fixăm cadrul înainte de pornire (motorul nu acceptă redimensionarea din mers)
+      const ar = innerHeight >= innerWidth ? 4 / 3 : 3 / 4
+      if (w * ar < h) h = Math.round(w * ar)
+    }
+    c.style.width = w + 'px'; c.style.height = h + 'px'
+    c.style.top = Math.max(0, Math.round((innerHeight - h) / 2 - 40)) + 'px'
+    if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d) }
   }
   addEventListener('resize', fitCanvas)
   let ready = false
