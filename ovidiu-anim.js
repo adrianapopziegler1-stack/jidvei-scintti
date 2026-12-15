@@ -1,4 +1,4 @@
-import { fxMaterial, clamp, ease } from './ar-core.js?v=5'
+import { fxMaterial, clamp, ease } from './ar-core.js?v=6'
 
 // Lacrima lui Ovidiu: portretul se desprinde de pergament și se întoarce spre tine,
 // o lacrimă de vin rubiniu se formează în colțul ochiului, curge pe obraz și pătează pergamentul.

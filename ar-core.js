@@ -14,8 +14,16 @@ export function runExperience(o) {
     const v = document.createElement('video')
     v.muted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '')
     v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = src
-    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none'
-    document.body.appendChild(v); window.__xpVideos[src] = v
+    try { v.load() } catch {}
+    window.__xpVideos[src] = v // rămâne în afara paginii: iOS oprește clipurile ascunse din pagină
+  }
+  if (new URLSearchParams(location.search).has('debug')) {
+    const d = document.createElement('pre'); d.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99;background:rgba(0,0,0,.75);color:#0f0;font:11px monospace;padding:6px;border-radius:6px;pointer-events:none'
+    document.body.appendChild(d)
+    setInterval(() => {
+      const n = window.__xpNarr, vs = Object.entries(window.__xpVideos || {})
+      d.textContent = `voce: ${n ? n.currentTime.toFixed(1) + (n.paused ? ' oprit' : ' merge') : '-'}\n` + vs.map(([k, v]) => `${k.split('/').pop()}: ready ${v.readyState} ${v.paused ? 'oprit' : 'merge'} t ${v.currentTime.toFixed(1)} err ${v.error ? v.error.code : '-'}`).join('\n')
+    }, 400)
   }
   const primeVideos = () => { for (const v of Object.values(window.__xpVideos)) { v.play().then(() => { v.pause(); v.currentTime = 0 }).catch(() => {}) } }
 
